@@ -6615,6 +6615,686 @@
     "authored": "Optional extra written by Claude, pending review"
    },
    "extra": true
+  },
+  {
+   "id": "run_knee_hug",
+   "sourceName": "6x cadera: pierna doblada, tirar con ambas manos hacia arriba",
+   "name": {
+    "en": "Knee hug (hip)",
+    "es": "Rodilla al pecho (cadera)"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "glutes",
+     "hamstrings"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "Stand tall. Lift one knee and grab the shin with both hands.",
+     "Pull the knee up toward your chest and rise onto the toes of the standing leg.",
+     "Hold one second, lower, and switch legs.",
+     "6 per side."
+    ],
+    "es": [
+     "Parado derecho. Levantá una rodilla y tomá la canilla con ambas manos.",
+     "Tirá la rodilla hacia el pecho y subí en puntas de pie con la pierna de apoyo.",
+     "Sostené un segundo, bajá y cambiá de pierna.",
+     "6 por lado."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Chest tall, don't round the back",
+     "Squeeze the glute of the standing leg"
+    ],
+    "es": [
+     "Pecho alto, no redondees la espalda",
+     "Apretá el glúteo de la pierna de apoyo"
+    ]
+   },
+   "videos": [],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "run_psoas_reach",
+   "sourceName": "6x psoas: pierna hacia atrás, cadera adelante, cruzar brazo opuesto",
+   "name": {
+    "en": "Lunge with overhead reach (psoas)",
+    "es": "Estocada con brazo arriba (psoas)"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hip_flexors",
+     "obliques"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "Step one leg back into a long lunge.",
+     "Push the hip of the back leg forward.",
+     "Reach the arm on the back-leg side up and across, over your head.",
+     "Return and switch sides. 6 per side."
+    ],
+    "es": [
+     "Llevá una pierna hacia atrás en una estocada larga.",
+     "Empujá la cadera de la pierna de atrás hacia adelante.",
+     "Estirá el brazo del lado de la pierna de atrás hacia arriba y cruzado sobre la cabeza.",
+     "Volvé y cambiá de lado. 6 por lado."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Squeeze the back glute to feel the stretch in the front of the hip",
+     "Ribs down, don't arch the low back"
+    ],
+    "es": [
+     "Apretá el glúteo de atrás para sentir el estiramiento adelante de la cadera",
+     "Costillas abajo, no arquees la zona lumbar"
+    ]
+   },
+   "videos": [],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "run_quad_pull",
+   "sourceName": "6x cuádriceps: doblar pierna hacia atrás y levantar pie con mano",
+   "name": {
+    "en": "Quad pull with reach",
+    "es": "Talón al glúteo con brazo arriba (cuádriceps)"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "quads",
+     "hip_flexors"
+    ]
+   },
+   "mobilityTargets": [
+    "knees"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "Stand tall. Bend one knee and grab that foot behind you with the same-side hand.",
+     "Pull the heel toward your glute, knees close together.",
+     "Reach the other arm straight up.",
+     "Release and switch. 6 per side."
+    ],
+    "es": [
+     "Parado derecho. Doblá una rodilla y tomá ese pie atrás con la mano del mismo lado.",
+     "Llevá el talón al glúteo, rodillas juntas.",
+     "Estirá el otro brazo hacia arriba.",
+     "Soltá y cambiá. 6 por lado."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Hips forward, don't lean forward",
+     "Short hold, keep it moving"
+    ],
+    "es": [
+     "Cadera adelante, no te inclines",
+     "Sostené poco, mantené el movimiento"
+    ]
+   },
+   "videos": [],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "run_hamstring_sweep",
+   "sourceName": "6x isquios: brazos arriba, bajar a tocar piso doblando pierna trasera, delantera derecha",
+   "name": {
+    "en": "Hamstring sweep",
+    "es": "Barrido de isquios"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hamstrings",
+     "calves"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "Step one foot forward, heel down and toes up, leg straight.",
+     "Arms up. Bend the back knee and hinge at the hips.",
+     "Sweep your hands down toward the floor in front of the straight leg.",
+     "Stand up and switch legs. 6 per side."
+    ],
+    "es": [
+     "Pie adelante, talón apoyado y punta arriba, pierna estirada.",
+     "Brazos arriba. Doblá la rodilla de atrás y bisagra de cadera.",
+     "Bajá las manos barriendo hacia el piso delante de la pierna estirada.",
+     "Subí y cambiá de pierna. 6 por lado."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Back flat, hinge from the hips",
+     "Stretch in the back of the thigh, not pain"
+    ],
+    "es": [
+     "Espalda recta, bisagra desde la cadera",
+     "Estiramiento atrás del muslo, sin dolor"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "nSUfsT3D2rQ",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=nSUfsT3D2rQ",
+     "title": "Hamstring Sweeps - Dynamic Hamstring Stretch",
+     "channel": "Dr. Christy Lee",
+     "verified": "2026-11-29"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "run_lunge_twist",
+   "sourceName": "6x lounge c/giro: lounge, girar hacia la dirección opuesta",
+   "name": {
+    "en": "Lunge with twist",
+    "es": "Estocada con giro"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "glutes",
+     "quads",
+     "obliques"
+    ]
+   },
+   "mobilityTargets": [
+    "hips",
+    "thoracic_spine"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "Step forward into a lunge, arms in front of your chest.",
+     "At the bottom, turn your chest toward the front leg (away from the back leg).",
+     "Turn back to center, step through and switch legs.",
+     "6 per side."
+    ],
+    "es": [
+     "Da un paso adelante en estocada, brazos delante del pecho.",
+     "Abajo, girá el pecho hacia la pierna de adelante (lado contrario a la de atrás).",
+     "Volvé al centro, avanzá y cambiá de pierna.",
+     "6 por lado."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Front knee over the foot",
+     "Turn from the upper back, hips stay square"
+    ],
+    "es": [
+     "Rodilla de adelante sobre el pie",
+     "Girá desde la espalda alta, la cadera queda de frente"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "ZdjbHDobyPc",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=ZdjbHDobyPc",
+     "title": "Walking Lunge and Twist",
+     "channel": "Shane Niemeyer",
+     "verified": "2026-11-29"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "run_cossack_twist",
+   "sourceName": "6x aductor: cossack c/giro",
+   "name": {
+    "en": "Cossack squat with twist (adductor)",
+    "es": "Cossack con giro (aductor)"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "adductors",
+     "glutes",
+     "quads"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "Stand with feet wide, toes slightly out.",
+     "Shift to one side, bending that knee. The other leg stays straight, toes up.",
+     "Rotate your chest toward the straight leg.",
+     "Come back to center and go to the other side. 6 per side."
+    ],
+    "es": [
+     "Pies bien separados, puntas un poco afuera.",
+     "Pasá el peso a un lado doblando esa rodilla. La otra pierna estirada, punta arriba.",
+     "Girá el pecho hacia la pierna estirada.",
+     "Volvé al centro y andá al otro lado. 6 por lado."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Heel of the bent leg stays down",
+     "Only as low as feels good"
+    ],
+    "es": [
+     "El talón de la pierna doblada queda apoyado",
+     "Bajá solo hasta donde te sientas bien"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "jtLerhZvsBw",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=jtLerhZvsBw",
+     "title": "Cossack Squat with Thoracic Spine Rotation",
+     "channel": "The Setup - Golf Performance by Tiffany",
+     "verified": "2026-11-29"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "run_worlds_greatest",
+   "sourceName": "6x cadera y torso: plank, pierna adelante, brazo apoyo codo al piso y luego giro al cielo",
+   "name": {
+    "en": "Plank, foot forward, elbow drop and reach (hip and torso)",
+    "es": "Plancha, pie adelante, codo al piso y giro (cadera y torso)"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hip_flexors",
+     "glutes",
+     "hamstrings",
+     "obliques"
+    ]
+   },
+   "mobilityTargets": [
+    "hips",
+    "thoracic_spine"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "Start in a high plank.",
+     "Step one foot forward, outside that hand.",
+     "Drop the elbow on the same side as the front foot toward the floor.",
+     "Then rotate that arm up to the sky, eyes following the hand.",
+     "Step back to plank and switch sides. 6 per side."
+    ],
+    "es": [
+     "Empezá en plancha alta.",
+     "Llevá un pie adelante, por fuera de la mano.",
+     "Bajá el codo del mismo lado que el pie de adelante hacia el piso.",
+     "Después girá ese brazo hacia el cielo, mirando la mano.",
+     "Volvé a la plancha y cambiá de lado. 6 por lado."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Back knee off the floor if you can",
+     "Slow and controlled"
+    ],
+    "es": [
+     "Rodilla de atrás sin tocar el piso si podés",
+     "Lento y controlado"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "j8Xbo7HST5c",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=j8Xbo7HST5c",
+     "title": "World's Greatest Stretch",
+     "channel": "Sarah Walls",
+     "verified": "2026-11-29"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "joint_circles",
+   "sourceName": "Giros: hombro, cuello, cadera, rodilla, tobillo",
+   "name": {
+    "en": "Joint circles",
+    "es": "Giros articulares"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": []
+   },
+   "mobilityTargets": [
+    "shoulders",
+    "hips",
+    "knees"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Shoulders: big arm circles, forward and back.",
+     "Neck: slow half circles, side to side (no full circles back).",
+     "Hips: hands on hips, big circles both ways.",
+     "Knees: feet together, hands on knees, small circles both ways.",
+     "Ankles: toe on the floor, circle each ankle both ways.",
+     "About 10 each way per joint."
+    ],
+    "es": [
+     "Hombros: círculos grandes con los brazos, adelante y atrás.",
+     "Cuello: medios círculos lentos de lado a lado (sin girar hacia atrás).",
+     "Cadera: manos en la cintura, círculos grandes a ambos lados.",
+     "Rodillas: pies juntos, manos en las rodillas, círculos chicos a ambos lados.",
+     "Tobillos: punta apoyada, círculos con cada tobillo a ambos lados.",
+     "Unos 10 por lado en cada articulación."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Smooth and relaxed",
+     "Bigger circles as you warm up"
+    ],
+    "es": [
+     "Suave y relajado",
+     "Círculos más grandes a medida que entrás en calor"
+    ]
+   },
+   "videos": [],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "banded_glute_bridge",
+   "sourceName": "Puente de glúteos con mini banda",
+   "name": {
+    "en": "Banded glute bridge",
+    "es": "Puente de glúteos con mini banda"
+   },
+   "category": "activation",
+   "region": "lower_hinge",
+   "muscles": {
+    "primary": [
+     "glutes"
+    ],
+    "secondary": [
+     "hamstrings",
+     "glute_med"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "mini_band"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Lie on your back, knees bent, feet flat hip width. Mini band just above the knees.",
+     "Push the knees out against the band.",
+     "Drive through the heels and lift the hips until knees, hips and shoulders line up.",
+     "Squeeze the glutes for one second at the top, then lower slowly."
+    ],
+    "es": [
+     "Boca arriba, rodillas dobladas, pies apoyados al ancho de cadera. Mini banda arriba de las rodillas.",
+     "Empujá las rodillas hacia afuera contra la banda.",
+     "Empujá con los talones y subí la cadera hasta alinear rodillas, cadera y hombros.",
+     "Apretá los glúteos un segundo arriba y bajá despacio."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Knees stay out the whole time",
+     "Ribs down, don't arch the low back"
+    ],
+    "es": [
+     "Rodillas afuera todo el tiempo",
+     "Costillas abajo, no arquees la zona lumbar"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "4oRkPYWV0B8",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=4oRkPYWV0B8",
+     "title": "Banded Glute Bridge (Exercise Library)",
+     "channel": "Horton Barbell",
+     "verified": "2026-11-29"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "Generic mini-band activation chosen by Claude (Javier asked for short glute and hamstring work)"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
+  },
+  {
+   "id": "banded_prone_hamstring_curl",
+   "sourceName": "Curl de isquios boca abajo con mini banda",
+   "name": {
+    "en": "Banded lying hamstring curl",
+    "es": "Curl de isquios boca abajo con mini banda"
+   },
+   "category": "activation",
+   "region": "lower_hinge",
+   "muscles": {
+    "primary": [
+     "hamstrings"
+    ],
+    "secondary": [
+     "calves"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "mini_band"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Lie face down, mini band around both ankles.",
+     "Keep one leg on the floor and curl the other heel toward your glute against the band.",
+     "Lower slowly. Do all reps on the left, then the right.",
+     "Left first."
+    ],
+    "es": [
+     "Boca abajo, mini banda alrededor de ambos tobillos.",
+     "Una pierna queda en el piso y la otra lleva el talón al glúteo contra la banda.",
+     "Bajá despacio. Todas las repeticiones con la izquierda y después con la derecha.",
+     "Izquierda primero."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Hips pressed into the floor",
+     "Slow on the way down"
+    ],
+    "es": [
+     "Cadera pegada al piso",
+     "Lento al bajar"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "jBHPzKhFgQQ",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=jBHPzKhFgQQ",
+     "title": "Prone Banded Hamstring Curls with Mini Band",
+     "channel": "Praxis Physiotherapy",
+     "verified": "2026-11-29"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "Generic mini-band activation chosen by Claude (Javier asked for short glute and hamstring work)"
+    ],
+    "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
+   }
   }
  ]
 }

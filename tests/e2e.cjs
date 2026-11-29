@@ -388,8 +388,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const auth = req.headers()['authorization'];
     if (auth !== 'Bearer github_pat_test') return r.fulfill({ status: 401, contentType: 'application/json', body: '{"message":"Bad credentials"}' });
     if (url.pathname === '/repos/kanirasta/kanitrain-logs') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ private: true, permissions: { push: true } }) });
+    if (url.pathname === '/repos/kanirasta/kanitrain-logs/git/trees/HEAD')
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ tree: Object.keys(ghFiles).map(path => ({ path, type: 'blob' })) }) });
     const m = url.pathname.match(/^\/repos\/kanirasta\/kanitrain-logs\/contents\/(.+)$/);
     if (!m) return r.fulfill({ status: 404, body: '{}' });
+    if (req.method() === 'GET' && /raw/.test(req.headers()['accept'] || '')) {
+      const fp0 = decodeURIComponent(m[1]);
+      return ghFiles[fp0] ? r.fulfill({ status: 200, contentType: 'text/plain', body: ghFiles[fp0].text }) : r.fulfill({ status: 404, body: '{}' });
+    }
     const fp = decodeURIComponent(m[1]);
     if (req.method() === 'DELETE') { const b = JSON.parse(req.postData()); if (!ghFiles[fp]) return r.fulfill({ status: 404, body: '{}' }); if (b.sha !== ghFiles[fp].sha) return r.fulfill({ status: 409, body: '{}' }); delete ghFiles[fp]; return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); }
     if (req.method() === 'GET') return ghFiles[fp] ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sha: ghFiles[fp].sha }) }) : r.fulfill({ status: 404, body: '{}' });
@@ -659,18 +665,35 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
 
   // ---------- runs and swims ----------
-  await test('runs: log a hard run from Today and see it in History', async () => {
+  const todayIso = () => p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  const acts = () => p.evaluate(() => window.__app.store.s.activities);
+  await test('runs: log a run with time, distance, pace and details, see it in History', async () => {
     await goHomeDay('w1-mon');
     await tap('[data-a=log-act]'); await p.waitForSelector('.act-form');
     await p.fill('[data-actmin]', '40'); await p.fill('[data-actkm]', '7.5');
-    await tap('[data-a=act-effort][data-v=hard]');
+    assert((await p.textContent('[data-pace]')).includes('5:20 /km'), 'live pace: ' + await p.textContent('[data-pace]'));
+    await tap('.act-rpe [data-v="8"]');
     assert(await p.$eval('[data-actmin]', e => e.value) === '40', 'typed value lost after picking effort');
+    await p.fill('[data-acthr]', '152');
+    await tap('.act-runType [data-v=tempo]'); await tap('.act-where [data-v=street]'); await tap('.act-leftLeg [data-v=tight]');
+    await p.fill('[data-actshoes]', 'Pegasus 40'); await p.fill('[data-actnotes]', 'Windy rambla');
     await tap('[data-a=act-save]'); await sleep(100);
     assert(!(await sheetOpen()), 'sheet still open');
-    const a = await p.evaluate(() => window.__app.store.s.activities);
-    assert(a.length === 1 && a[0].type === 'run' && a[0].min === 40 && a[0].km === 7.5 && a[0].effort === 'hard', JSON.stringify(a));
+    const a = await acts();
+    assert(a.length === 1 && a[0].type === 'run' && a[0].sec === 2400 && a[0].min === 40 && a[0].km === 7.5 && a[0].rpe === 8 && a[0].effort === 'hard'
+      && a[0].hr === 152 && a[0].runType === 'tempo' && a[0].where === 'street' && a[0].leftLeg === 'tight' && a[0].shoes === 'Pegasus 40' && a[0].notes === 'Windy rambla', JSON.stringify(a));
     await tap('[data-a=go][data-to=history]');
-    assert((await p.textContent('.history')).includes('7.5 km'), 'run not in history');
+    const h = await p.textContent('.history');
+    assert(h.includes('7.5 km') && h.includes('5:20 /km'), 'run not in history: ' + h);
+  });
+  await test('runs: the run uploads to GitHub under activities/', async () => {
+    await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
+    const f = Object.keys(ghFiles).filter(f => f.startsWith('activities/'));
+    assert(f.length === 2 && f.every(x => /^activities\/\d{4}\/\d{4}-\d\d-\d\d-run-\w+\.(md|json)$/.test(x)), f.join(','));
+    const j = JSON.parse(ghFiles[f.find(x => x.endsWith('.json'))].text);
+    assert(j.schema === 'kanitrain.activity/1' && j.paceSecPerKm === 320 && j.avgHr === 152 && j.shoes === 'Pegasus 40', JSON.stringify(j));
+    const md = ghFiles[f.find(x => x.endsWith('.md'))].text;
+    assert(md.includes('5:20 /km') && md.includes('Windy rambla') && md.includes('Left leg: Tight'), md);
   });
   await test('runs: a hard run yesterday warns on a leg day and ranks leg days lower', async () => {
     await p.evaluate(() => { const s = window.__app.store; const d = new Date(Date.now() - 86400000); s.s.activities[0].date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
@@ -680,21 +703,130 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const r = await p.evaluate(async () => { const m = await import('./js/plan.js'); const f = m.freshness(m.dayById('w1-mon')); return f; });
     assert(r < 1, 'freshness not lowered: ' + r);
   });
-  await test('runs: swim logs and both can be deleted', async () => {
+  await test('runs: swim in meters with pace per 100 m, edit from History, delete', async () => {
     await tap('[data-a=go][data-to=history]');
     await tap('.history [data-a=log-act]'); await p.waitForSelector('.act-form');
-    await tap('[data-a=act-type][data-v=swim]'); await p.fill('[data-actmin]', '30');
+    await tap('.act-type [data-v=swim]');
+    assert(!(await p.isVisible('[data-actkm]')) && await p.isVisible('[data-actm]') && !(await p.isVisible('[data-actshoes]')), 'swim fields');
+    await p.fill('[data-actmin]', '30'); await p.fill('[data-actm]', '1200');
+    assert((await p.textContent('[data-pace]')).includes('2:30 /100 m'), 'swim pace');
     await tap('[data-a=act-save]'); await sleep(100);
-    assert(await p.evaluate(() => window.__app.store.s.activities.some(a => a.type === 'swim' && a.min === 30)), 'swim not saved');
-    while (await exists('[data-a=act-del]')) { await tap('[data-a=act-del] >> nth=0'); await sleep(50); }
-    assert(await p.evaluate(() => window.__app.store.s.activities.length === 0), 'not deleted');
+    const sw = (await acts()).find(a => a.type === 'swim');
+    assert(sw && sw.sec === 1800 && sw.km === 1.2 && !sw.shoes, 'swim not saved: ' + JSON.stringify(sw));
+    await tap(`.history [data-a=act-edit][data-id=${sw.id}]`); await p.waitForSelector('.act-form');
+    assert(await p.$eval('[data-actm]', e => e.value) === '1200', 'edit form not prefilled');
+    await p.fill('[data-actsec]', '30'); await tap('[data-a=act-save]'); await sleep(100);
+    assert((await acts()).find(a => a.id === sw.id).sec === 1830, 'edit not saved');
+    while (await exists('.history [data-a=act-edit]')) {
+      await tap('.history [data-a=act-edit] >> nth=0'); await p.waitForSelector('.act-form'); await tap('[data-a=act-del]'); await sleep(80);
+    }
+    assert((await acts()).length === 0, 'not deleted');
+    await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0 && window.__app.store.s.sync.deletes.length === 0);
+    assert(!Object.keys(ghFiles).some(f => f.startsWith('activities/')), 'GitHub copies not deleted');
   });
   await test('runs: an empty entry is not saved', async () => {
     await tap('.history [data-a=log-act]'); await p.waitForSelector('.act-form');
     await tap('[data-a=act-save]'); await sleep(100);
     assert(await sheetOpen(), 'sheet closed without data');
-    assert(await p.evaluate(() => window.__app.store.s.activities.length === 0), 'empty entry saved');
+    assert((await acts()).length === 0, 'empty entry saved');
     await tap('#sheet .close');
+  });
+
+  // ---------- running warm-up, calendar ----------
+  await test('run warm-up: Run mode shows the drills and the mini-band set', async () => {
+    await tap('[data-a=go][data-to=home]');
+    await tap('[data-a=mode][data-v=run]');
+    const txt = await p.textContent('.home');
+    for (const w of ['Running warm-up', 'Knee hug', 'Hamstring sweep', 'Cossack', 'Joint circles', 'Banded glute bridge', 'Banded monster walk', 'Banded lying hamstring curl'])
+      assert(txt.includes(w), 'missing ' + w);
+    assert(!(await exists('.seg.loc')) && !(await exists('.home [data-a=days]')), 'strength-only controls shown');
+  });
+  await test('run warm-up: drills run back to back, band set in 2 rounds, ends with Log the run', async () => {
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    assert((await p.textContent('.wo-name')).includes('Knee hug'), 'first step');
+    await tap('[data-a=done]');
+    assert(!(await exists('[data-a=skiprest]')) && (await p.textContent('.wo-name')).includes('Lunge with overhead reach'), 'rest between drills');
+    const st = await p.evaluate(() => window.__app.store.s.active.order.length);
+    assert(st === 14, 'steps ' + st);
+    assert(await doneUntil(() => exists('.summary'), 40), 'never reached summary');
+    assert(await exists('.run-log [data-a=log-run]'), 'no Log the run on the summary');
+    const last = await p.evaluate(() => { const s = window.__app.store.s.sessions; return s[s.length - 1]; });
+    assert(last.dayId === 'run' && last.sets.length === 14, 'session ' + last.dayId + ' ' + last.sets.length);
+    const ml = await p.evaluate(async () => { const m = await import('./js/plan.js'); const s = window.__app.store.s.sessions; return Object.values(m.muscleLastTrained()).some(v => v >= new Date(s[s.length - 1].start).getTime()); });
+    assert(!ml, 'warm-up counted as training for muscle freshness');
+    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.home');
+    assert(await exists('.run-pending [data-a=log-run]'), 'no reminder to log the run on Today');
+  });
+  await test('run warm-up: logging the run later links it to the warm-up', async () => {
+    await tap('.run-pending [data-a=log-run]'); await p.waitForSelector('.act-form');
+    assert(await p.$eval('[data-actdate]', e => e.value) === await todayIso(), 'date not prefilled');
+    assert((await p.textContent('.act-form')).includes('Linked to the warm-up'), 'not linked');
+    await p.fill('[data-actmin]', '52'); await p.fill('[data-actsec]', '30'); await p.fill('[data-actkm]', '10');
+    await tap('[data-a=act-save]'); await sleep(100);
+    const a = (await acts())[0];
+    const sid = await p.evaluate(() => { const s = window.__app.store.s.sessions; return s[s.length - 1].id; });
+    assert(a.sessionId === sid && a.sec === 3150, 'run ' + JSON.stringify(a));
+    assert(!(await exists('.run-pending')), 'reminder still shown');
+    await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
+    const j = JSON.parse(ghFiles[Object.keys(ghFiles).find(f => f.startsWith('activities/') && f.endsWith('.json'))].text);
+    assert(j.warmupSessionId === sid, 'warm-up link not in the JSON');
+  });
+  await test('calendar: week strip on Today, colour dots, tap a day to see its log', async () => {
+    const today = await todayIso();
+    assert(await exists(`.wk-strip .wk-day.today[data-d="${today}"] .k-run`), 'no run dot on today in the week strip');
+    await tap(`.wk-strip [data-d="${today}"]`); await p.waitForSelector('.calendar');
+    const cell = `.cal-cell.on[data-d="${today}"]`;
+    assert(await exists(`${cell} .k-run`) && await exists(`${cell} .k-strength`), 'today dots');
+    assert(!(await exists(`${cell} .k-drills`)), 'drills dot shown although there was a run');
+    const det = await p.textContent('.calendar');
+    assert(det.includes('10 km') && det.includes('5:15 /km') && det.includes('Running warm-up') && det.includes('Knee hug'), 'day detail: ' + det.slice(0, 400));
+    for (const w of ['Strength', 'Run', 'Drills only', 'Swim']) assert((await p.textContent('.legend')).includes(w), 'legend ' + w);
+  });
+  await test('calendar: drills without a run show orange, months change, past days can be logged', async () => {
+    await p.evaluate(() => { const s = window.__app.store; const d = new Date(Date.now() - 2 * 86400000); s.s.sessions.push({ id: 'sx', dayId: 'run', start: d.toISOString(), end: new Date(d.getTime() + 600000).toISOString(), sets: [], totalSteps: 14, skipped: [] }); window.__app.render(); });
+    const iso = await p.evaluate(() => { const d = new Date(Date.now() - 2 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    const m0 = await p.evaluate(() => window.__app.ui.calMonth);
+    if (!iso.startsWith(m0)) await tap('[data-a=cal-month][data-d="-1"]');
+    assert(await exists(`.cal-cell[data-d="${iso}"] .k-drills`), 'no orange dot for drills only');
+    await tap(`.cal-cell[data-d="${iso}"]`);
+    assert(await exists('.calendar [data-a=log-run]'), 'no Log the run for drills only');
+    await tap('[data-a=cal-month][data-d="-1"]'); await tap('[data-a=cal-month][data-d="1"]');
+    await p.evaluate(() => { const s = window.__app.store.s; s.sessions = s.sessions.filter(x => x.id !== 'sx'); window.__app.ui.calMonth = null; window.__app.ui.calDay = null; window.__app.render(); });
+  });
+  await test('calendar: Full log opens the report and Save returns to the calendar', async () => {
+    await tap('.calendar [data-a=open-sess] >> nth=0'); await p.waitForSelector('.summary');
+    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.calendar');
+  });
+  await test('sync: Load history brings in workouts and runs saved from another device, and drops ones deleted there', async () => {
+    const remoteSess = { schema: 'kanitrain.session/1', id: 's1700000000000', dayId: 'w2-wed', start: '2026-11-03T21:00:00.000Z', end: '2026-11-03T22:00:00.000Z', rpe: 7, notes: 'From the iPad', setsDone: 1, setsPlanned: 2,
+      exercises: [{ exId: 'monster_walk', block: 'activation', swapFrom: null, target: { reps: 10 }, sets: [
+        { key: 'activation:0:b:1', setNo: 1, side: null, done: true, reps: 10, targetReps: 10, weight: null, doneAt: '2026-11-03T21:10:00.000Z' },
+        { key: 'activation:0:b:2', setNo: 2, side: null, done: false }] }], events: [] };
+    const remoteRun = { schema: 'kanitrain.activity/1', id: 'act1700000000001', type: 'run', date: '2026-11-04', durationSec: 1800, distanceKm: 6, rpe: 3, effort: 'easy', notes: 'iPad run' };
+    ghFiles['workouts/2026/2026-11-03-180000-w2-wed.json'] = { sha: 'r1', text: JSON.stringify(remoteSess) };
+    ghFiles['workouts/2026/2026-11-03-180000-w2-wed.md'] = { sha: 'r2', text: '# Workout report\n\n## My notes\nFrom the iPad\n' };
+    ghFiles['activities/2026/2026-11-04-run-000001.json'] = { sha: 'r3', text: JSON.stringify(remoteRun) };
+    const n0 = await p.evaluate(() => window.__app.store.s.sessions.length);
+    await tap('[data-a=go][data-to=settings]'); await tap('[data-a=sync-pull]');
+    await p.waitForFunction(() => window.__app.store.s.activities.some(a => a.id === 'act1700000000001'));
+    const s = await p.evaluate(() => window.__app.store.s.sessions.find(x => x.id === 's1700000000000'));
+    assert(s && s.sets.length === 1 && s.skipped.length === 1 && s.notes === 'From the iPad' && s.report.includes('From the iPad'), 'session ' + JSON.stringify(s));
+    assert(await p.evaluate(() => window.__app.store.s.sessions.length) === n0 + 1, 'duplicates');
+    await p.evaluate(() => { window.__app.ui.calMonth = '2026-11'; window.__app.ui.calDay = '2026-11-04'; });
+    await tap('[data-a=go][data-to=calendar]');
+    assert((await p.textContent('.calendar')).includes('iPad run'), 'imported run not in calendar');
+    assert(await exists('.cal-cell[data-d="2026-11-03"] .k-strength'), 'imported workout dot');
+    // Pulling again adds nothing new and uploads nothing.
+    const files = Object.keys(ghFiles).length;
+    assert(await p.evaluate(() => window.__app.sync.pull(true)) === 0, 'pulled twice');
+    await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
+    assert(Object.keys(ghFiles).length === files, 'imported items uploaded again');
+    delete ghFiles['activities/2026/2026-11-04-run-000001.json'];
+    await p.evaluate(() => window.__app.sync.pull(true));
+    assert(!(await p.evaluate(() => window.__app.store.s.activities.some(a => a.id === 'act1700000000001'))), 'deleted elsewhere but kept');
+    await p.evaluate(() => { const s = window.__app.store.s; s.sessions = s.sessions.filter(x => x.id !== 's1700000000000'); window.__app.ui.calMonth = null; window.__app.ui.calDay = null; });
+    delete ghFiles['workouts/2026/2026-11-03-180000-w2-wed.json']; delete ghFiles['workouts/2026/2026-11-03-180000-w2-wed.md'];
+    await tap('[data-a=go][data-to=home]'); await tap('[data-a=mode][data-v=strength]');
   });
 
   // ---------- alternating sides, multi-position holds ----------

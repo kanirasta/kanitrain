@@ -131,7 +131,7 @@ export function buildReport(sess) {
   const gs = groups(sess);
 
   const lines = [];
-  lines.push(`# ${r('title')}: ${day ? `${t('week', { n: day.week })} · ${t(day.weekday)}` : sess.dayId}`, '');
+  lines.push(`# ${r('title')}: ${day ? (day.week ? `${t('week', { n: day.week })} · ${t(day.weekday)}` : L(day.name)) : sess.dayId}`, '');
   lines.push(`- ${r('date')}: ${dateTxt}, ${hm(start)} - ${hm(end)}`);
   lines.push(`- ${r('duration')}: ${mins(dur)}${hasTiming ? ` (${mins(work)} ${r('work')}, ${mins(rest)} ${r('rest')}, ${mins(Math.max(0, dur - work - rest))} ${r('other')})` : ''}`);
   lines.push(`- ${r('place')}: ${r(sess.location === 'gym' ? 'gym' : 'home')}`);
@@ -139,7 +139,7 @@ export function buildReport(sess) {
   if (vol) lines.push(`- ${r('volume')}: ${Math.round(vol)} kg`);
   lines.push(`- ${r('rpe')}: ${sess.rpe ?? ''}`);
   const acts = (store.s.activities || []).filter(a => { const d = (start - new Date(a.date + 'T12:00')) / 86400000; return d > -0.5 && d <= 2.5; });
-  lines.push(`- ${r('before')}: ${acts.length ? acts.map(a => `${t(a.type)} ${a.date}${a.min ? `, ${a.min} min` : ''}${a.km ? `, ${a.km} km` : ''}, ${t('effort_' + a.effort).toLowerCase()}`).join('; ') : r('none')}`);
+  lines.push(`- ${r('before')}: ${acts.length ? acts.map(a => `${t(a.type)} ${a.date}${a.min ? `, ${a.min} min` : ''}${a.km ? `, ${a.km} km` : ''}${a.effort ? `, ${t('effort_' + a.effort).toLowerCase()}` : ''}`).join('; ') : r('none')}`);
 
   // Your notes go near the top so they are easy to reach on the phone.
   lines.push('', `## ${r('notes')}`, r('notesHint'), '');
@@ -293,4 +293,86 @@ export function keepNotes(oldMd, newMd) {
   const oldSec = o.ls.slice(o.a, o.b);
   while (oldSec.length && oldSec[oldSec.length - 1].trim() === '') oldSec.pop();
   return [...n.ls.slice(0, n.a), ...oldSec, '', ...n.ls.slice(n.b)].join('\n');
+}
+
+// ---------- Runs and swims ----------
+const AR = {
+  en: { run: 'Run', swim: 'Swim', date: 'Date', time: 'Time', dist: 'Distance', pace: 'Pace', effort: 'Effort (1-10)', hr: 'Avg heart rate',
+    type: 'Type', where: 'Where', shoes: 'Shoes', leg: 'Left leg', notes: 'Notes', drills: 'Warm-up drills done before' },
+  es: { run: 'Carrera', swim: 'Natación', date: 'Fecha', time: 'Tiempo', dist: 'Distancia', pace: 'Ritmo', effort: 'Esfuerzo (1-10)', hr: 'Pulso medio',
+    type: 'Tipo', where: 'Dónde', shoes: 'Championes', leg: 'Pierna izquierda', notes: 'Notas', drills: 'Calentamiento hecho antes' },
+};
+const ar = k => (AR[getLang()] || AR.en)[k];
+// "1:02:05" or "42:10"
+export function fmtTime(sec) {
+  if (!sec) return '';
+  sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+}
+export const actSec = a => a.sec || (a.min ? a.min * 60 : 0);
+// Runs: minutes per km. Swims: per 100 m.
+export function pace(a) {
+  const sec = actSec(a);
+  if (!sec || !a.km) return '';
+  const per = a.type === 'swim' ? sec / (a.km * 10) : sec / a.km;
+  return `${fmtTime(per)} ${a.type === 'swim' ? '/100 m' : '/km'}`;
+}
+export const fmtDist = a => (a.km ? (a.type === 'swim' ? `${Math.round(a.km * 1000)} m` : `${+(+a.km).toFixed(2)} km`) : '');
+
+export function buildActivityReport(a) {
+  const d = new Date(a.date + 'T12:00:00');
+  const lines = [`# ${ar(a.type)}: ${d.toLocaleDateString(localeOf(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`, ''];
+  const add = (k, v) => { if (v != null && v !== '') lines.push(`- ${ar(k)}: ${v}`); };
+  add('time', fmtTime(actSec(a)));
+  add('dist', fmtDist(a));
+  add('pace', pace(a));
+  add('effort', a.rpe ?? (a.effort ? t('effort_' + a.effort) : ''));
+  add('hr', a.hr ? `${a.hr} bpm` : '');
+  if (a.type === 'run') {
+    add('type', a.runType ? t('rt_' + a.runType) : '');
+    add('where', a.where ? t('wh_' + a.where) : '');
+    add('shoes', a.shoes);
+    add('leg', a.leftLeg ? t('leg_' + a.leftLeg) : '');
+  }
+  if (a.sessionId) add('drills', getLang() === 'es' ? 'sí' : 'yes');
+  lines.push('', `## ${ar('notes')}`, '', a.notes || '');
+  return lines.join('\n') + '\n';
+}
+
+export function buildActivityJSON(a) {
+  const sec = actSec(a);
+  return {
+    schema: 'kanitrain.activity/1', id: a.id, type: a.type, date: a.date,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    durationSec: sec || null, distanceKm: a.km ?? null,
+    paceSecPerKm: sec && a.km ? Math.round(sec / a.km) : null,
+    rpe: a.rpe ?? null, effort: a.effort ?? null, avgHr: a.hr ?? null,
+    runType: a.runType ?? null, where: a.where ?? null, shoes: a.shoes ?? null, leftLeg: a.leftLeg ?? null,
+    notes: a.notes || '', warmupSessionId: a.sessionId || null,
+  };
+}
+export function activityFromJSON(j) {
+  return { id: j.id, type: j.type, date: j.date, sec: j.durationSec || null, min: j.durationSec ? Math.round(j.durationSec / 60) : null,
+    km: j.distanceKm ?? null, rpe: j.rpe ?? null, effort: j.effort ?? null, hr: j.avgHr ?? null, runType: j.runType ?? null,
+    where: j.where ?? null, shoes: j.shoes ?? null, leftLeg: j.leftLeg ?? null, notes: j.notes || '', sessionId: j.warmupSessionId || null };
+}
+// activities/2026/2026-11-29-run-123456
+export const activityPath = a => `activities/${a.date.slice(0, 4)}/${a.date}-${a.type}-${String(a.id).slice(-6)}`;
+
+// Rebuild a workout from its uploaded JSON (used to load history from GitHub onto another device).
+export function sessionFromJSON(j, md) {
+  const sets = [], skipped = [], plan = [];
+  for (const ex of j.exercises || []) for (const x of ex.sets || []) {
+    plan.push(x.key);
+    const base = { key: x.key, exId: ex.exId, side: x.side ?? null, setNo: x.setNo, blockId: ex.block, swapFrom: ex.swapFrom || null };
+    if (!x.done) { skipped.push({ ...base, target: ex.target?.reps ?? null, durationSec: ex.target?.durationSec ?? null }); continue; }
+    sets.push({ ...base, reps: x.reps ?? null, target: x.targetReps ?? null, weight: x.weight ?? null, durationSec: x.durationSec ?? null,
+      timerSec: x.timerSec ?? null, pauses: x.pauses || 0, workSec: x.workSec ?? null, restSec: x.restSec ?? null,
+      restTargetSec: x.restPlannedSec ?? null, ...(x.redone ? { redone: x.redone } : {}), at: x.doneAt || j.start });
+  }
+  sets.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const total = j.setsPlanned || sets.length + skipped.length;
+  return { id: j.id, dayId: j.dayId, start: j.start, end: j.end, sets, skipped, plan, totalSteps: total, partial: sets.length < total / 2,
+    location: j.location || 'gym', rpe: j.rpe ?? null, notes: j.notes || '', sideNote: j.sideNote || '', painNote: j.painNote || '',
+    settings: j.settings || null, events: j.events || [], report: md || '', savedAt: j.end };
 }

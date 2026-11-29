@@ -1,7 +1,7 @@
 // Upload workout reports to a private GitHub repo (Markdown + JSON per workout).
 // The token lives only on this device, outside the main data, so it never ends up in a backup file.
 import { store, save } from './store.js';
-import { buildJSON, reportPath } from './report.js';
+import { buildJSON, reportPath, buildActivityReport, buildActivityJSON, activityPath, activityFromJSON, sessionFromJSON } from './report.js';
 
 const TOKEN_KEY = 'kanitrain.ghToken';
 const API = 'https://api.github.com';
@@ -21,10 +21,10 @@ function b64(text) {
   return btoa(bin);
 }
 
-async function gh(path, opts = {}) {
+async function gh(path, opts = {}, accept = 'application/vnd.github+json') {
   const res = await fetch(API + path, {
     ...opts,
-    headers: { Authorization: `Bearer ${sync.token()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Authorization: `Bearer ${sync.token()}`, Accept: accept, 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
   });
   const body = await res.json().catch(() => ({}));
   return { status: res.status, ok: res.ok, body };
@@ -69,6 +69,29 @@ async function uploadSession(sess) {
   sess.syncedAt = new Date().toISOString();
 }
 
+// Runs and swims: same idea, under activities/.
+async function uploadActivity(a) {
+  const base = a.syncPath || (a.syncPath = activityPath(a));
+  const msg = `${a.type === 'swim' ? 'Swim' : 'Run'} ${a.date}`;
+  const shas = a.syncSha || {};
+  shas.md = await putFile(base + '.md', buildActivityReport(a), msg, shas.md);
+  shas.json = await putFile(base + '.json', JSON.stringify(buildActivityJSON(a), null, 2) + '\n', msg, shas.json);
+  a.syncSha = shas;
+  a.syncedAt = new Date().toISOString();
+}
+const findItem = id => store.s.sessions.find(x => x.id === id) || (store.s.activities || []).find(x => x.id === id);
+
+async function rawFile(path) {
+  const enc = path.split('/').map(encodeURIComponent).join('/');
+  const res = await fetch(`${API}/repos/${st().repo}/contents/${enc}`, {
+    headers: { Authorization: `Bearer ${sync.token()}`, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' },
+  });
+  if (!res.ok) { const e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
+  return res.text();
+}
+let pulling = null;
+const PULL_EVERY = 10 * 60 * 1000;
+
 export const sync = {
   token: () => get(TOKEN_KEY),
   setToken(v) { set(TOKEN_KEY, (v || '').trim()); },
@@ -86,7 +109,7 @@ export const sync = {
     if (sess.syncedAt && sess.syncPath) s.deletes.push({ path: sess.syncPath, md: sess.syncSha?.md || null, json: sess.syncSha?.json || null });
     save();
   },
-  enqueueAll() { for (const s of store.s.sessions) if (!s.syncedAt) this.enqueue(s.id); },
+  enqueueAll() { for (const s of [...store.s.sessions, ...(store.s.activities || [])]) if (!s.syncedAt) this.enqueue(s.id); },
 
   // Upload everything waiting. Stops at the first failure and keeps the rest for later.
   flush() {
@@ -104,8 +127,9 @@ export const sync = {
         }
         while (s.queue.length) {
           const id = s.queue[0];
-          const sess = store.s.sessions.find(x => x.id === id);
-          if (sess) await uploadSession(sess);
+          const item = findItem(id);
+          if (item && item.dayId) await uploadSession(item);
+          else if (item) await uploadActivity(item);
           s.queue.shift();
           s.lastOkAt = new Date().toISOString(); s.error = null;
           save();
@@ -120,6 +144,59 @@ export const sync = {
       }
     })();
     return busy;
+  },
+
+  // Load workouts, runs and swims saved from another device (iPad, a new phone).
+  // Anything we loaded before and that is gone from GitHub (deleted elsewhere) is dropped here too.
+  pull(force = false) {
+    if (pulling) return pulling;
+    if (!this.enabled() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return Promise.resolve(0);
+    const s = st();
+    if (!force && s.pulledAt && Date.now() - new Date(s.pulledAt).getTime() < PULL_EVERY) return Promise.resolve(0);
+    pulling = (async () => {
+      let added = 0, changed = false;
+      try {
+        await this.flush(); // our own deletes and uploads first
+        const tree = await gh(`/repos/${s.repo}/git/trees/HEAD?recursive=1`);
+        if (tree.status === 409 || tree.status === 404) { s.pulledAt = new Date().toISOString(); save(); return 0; } // empty repo
+        if (!tree.ok) throw Object.assign(new Error(tree.body.message || 'HTTP ' + tree.status), { status: tree.status });
+        const files = new Set((tree.body.tree || []).filter(f => f.type === 'blob').map(f => f.path));
+        const pendingDel = new Set(s.deletes.map(d => d.path));
+        const sessions = store.s.sessions, acts = store.s.activities || (store.s.activities = []);
+        const have = new Set([...sessions, ...acts].map(x => x.syncPath).filter(Boolean));
+        const ids = new Set([...sessions, ...acts].map(x => x.id));
+        for (const f of files) {
+          const m = f.match(/^(workouts|activities)\/\d{4}\/.+\.json$/);
+          if (!m) continue;
+          const base = f.slice(0, -5);
+          if (have.has(base) || pendingDel.has(base)) continue;
+          let j; try { j = JSON.parse(await rawFile(f)); } catch (e) { if (e.status) throw e; continue; }
+          if (!j || !j.id || ids.has(j.id)) continue;
+          const meta = { syncPath: base, syncedAt: new Date().toISOString(), imported: true };
+          if (j.schema === 'kanitrain.session/1') {
+            const md = files.has(base + '.md') ? await rawFile(base + '.md').catch(() => '') : '';
+            sessions.push({ ...sessionFromJSON(j, md), ...meta });
+          } else if (j.schema === 'kanitrain.activity/1') acts.push({ ...activityFromJSON(j), ...meta });
+          else continue;
+          ids.add(j.id); added++; changed = true;
+        }
+        // Loaded earlier, now deleted on GitHub.
+        const gone = x => x.imported && x.syncPath && !files.has(x.syncPath + '.json') && !s.queue.includes(x.id);
+        const before = sessions.length + acts.length;
+        store.s.sessions = sessions.filter(x => !gone(x));
+        store.s.activities = acts.filter(x => !gone(x));
+        if (store.s.sessions.length + store.s.activities.length !== before) changed = true;
+        if (changed) store.s.sessions.sort((a, b) => a.start.localeCompare(b.start));
+        s.pulledAt = new Date().toISOString(); s.pullError = null;
+      } catch (e) {
+        s.pullError = e.status === 401 ? 'auth' : e.status ? 'access' : 'offline';
+      } finally {
+        save(); pulling = null;
+        if (changed) onChange();
+      }
+      return added;
+    })();
+    return pulling;
   },
 
   // Check the token can write to the repo.
