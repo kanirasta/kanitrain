@@ -1329,5 +1329,115 @@
     }
    ]
   }
- ]
+ ],
+ "runWarmup": {
+  "id": "run",
+  "kind": "run",
+  "name": {
+   "en": "Running warm-up",
+   "es": "Entrada en calor para correr"
+  },
+  "muscleLoad": {
+   "glutes": 2,
+   "hamstrings": 1.5,
+   "glute_med": 1,
+   "hip_flexors": 1
+  },
+  "blocks": [
+   {
+    "id": "drills",
+    "type": "straight_sets",
+    "rest": 0,
+    "name": {
+     "en": "Warm-up drills",
+     "es": "Calentamiento"
+    },
+    "items": [
+     {
+      "exerciseId": "run_knee_hug",
+      "sets": 1,
+      "reps": 6,
+      "per": "side",
+      "sourceText": "6x cadera"
+     },
+     {
+      "exerciseId": "run_psoas_reach",
+      "sets": 1,
+      "reps": 6,
+      "per": "side",
+      "sourceText": "6x psoas"
+     },
+     {
+      "exerciseId": "run_quad_pull",
+      "sets": 1,
+      "reps": 6,
+      "per": "side",
+      "sourceText": "6x cuádriceps"
+     },
+     {
+      "exerciseId": "run_hamstring_sweep",
+      "sets": 1,
+      "reps": 6,
+      "per": "side",
+      "sourceText": "6x isquios"
+     },
+     {
+      "exerciseId": "run_lunge_twist",
+      "sets": 1,
+      "reps": 6,
+      "per": "side",
+      "sourceText": "6x lounge c/giro"
+     },
+     {
+      "exerciseId": "run_cossack_twist",
+      "sets": 1,
+      "reps": 6,
+      "per": "side",
+      "sourceText": "6x aductor"
+     },
+     {
+      "exerciseId": "run_worlds_greatest",
+      "sets": 1,
+      "reps": 6,
+      "per": "side",
+      "sourceText": "6x cadera y torso"
+     },
+     {
+      "exerciseId": "joint_circles",
+      "sets": 1,
+      "reps": 10,
+      "note": "Each joint, each way: shoulders, neck, hips, knees, ankles",
+      "sourceText": "Giros: hombro, cuello, cadera, rodilla, tobillo"
+     }
+    ]
+   },
+   {
+    "id": "band",
+    "type": "circuit",
+    "restRound": 15,
+    "name": {
+     "en": "Glutes and hamstrings, mini band (2 rounds)",
+     "es": "Glúteos e isquios con mini banda (2 rondas)"
+    },
+    "items": [
+     {
+      "exerciseId": "banded_glute_bridge",
+      "sets": 2,
+      "reps": 12
+     },
+     {
+      "exerciseId": "monster_walk",
+      "sets": 2,
+      "reps": 6
+     },
+     {
+      "exerciseId": "banded_prone_hamstring_curl",
+      "sets": 2,
+      "reps": 10,
+      "per": "leg"
+     }
+    ]
+   }
+  ]
+ }
 }

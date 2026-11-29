@@ -54,7 +54,11 @@ export function allDays() {
   }
   return daysCache;
 }
-export function dayById(id) { return allDays().find(d => d.id === id); }
+// The running warm-up (drills + mini-band activation) lives outside the weekly plan.
+export const RUN_DAY = 'run';
+export const runDay = () => data.plan.runWarmup ? { ...data.plan.runWarmup, week: null, weekday: null } : null;
+export const isRunDay = d => !!d && (d.id === RUN_DAY || d === RUN_DAY);
+export function dayById(id) { return id === RUN_DAY ? runDay() : allDays().find(d => d.id === id); }
 export function weekCount() { return data.plan.weeks.length; }
 
 export function isWeighted(ex) {
@@ -206,7 +210,7 @@ export function buildSteps(day, location = store.settings().location, modes = nu
         });
         if (steps.length) {
           const last = steps[steps.length - 1];
-          last.restAfter = r < rounds ? st.restCircuit : st.restStrength;
+          last.restAfter = r < rounds ? (block.restRound ?? st.restCircuit) : (block.restEnd ?? st.restStrength);
         }
       }
       // Within a round: brief side switch only.
@@ -218,6 +222,7 @@ export function buildSteps(day, location = store.settings().location, modes = nu
           let rest = st.restStrength;
           if (s.side === 'left' && nextS && nextS.side === 'right') rest = st.restSides;
           if (bt === 'warmup') rest = 0;
+          if (block.rest != null) rest = block.rest;
           steps.push({ ...s, restAfter: rest });
         });
       }
@@ -287,6 +292,8 @@ const ACT_MUSCLES = {
   swim: { hard: ['lats', 'upper_back', 'front_delts', 'side_delts', 'rear_delts', 'triceps'] },
 };
 export const actTime = a => new Date(a.date + 'T12:00:00').getTime();
+// Effort 1-10 maps onto the easy / moderate / hard bands used for muscle recency.
+export const effortBand = rpe => (rpe == null ? null : rpe <= 4 ? 'easy' : rpe <= 7 ? 'moderate' : 'hard');
 const LEGS = ['calves', 'quads', 'hamstrings', 'glutes', 'glute_med', 'adductors'];
 export function legShare(day) {
   const e = Object.entries(day.muscleLoad || {});
@@ -309,6 +316,7 @@ export function muscleLastTrained() {
     for (const m of (ACT_MUSCLES[a.type] || {})[a.effort] || []) if (!last[m] || last[m] < when) last[m] = when;
   }
   for (const sess of store.s.sessions) {
+    if (sess.dayId === RUN_DAY) continue; // light drills before a run don't count as training
     const when = new Date(sess.start).getTime();
     for (const set of sess.sets) {
       const ex = data.ex[set.exId];

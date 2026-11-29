@@ -34,7 +34,7 @@ const DEFAULTS = {
   },
   equipment: null,   // filled with DEFAULT_EQUIPMENT on first run
   sessions: [],      // finished workouts
-  activities: [],    // runs and swims: {id, type, date 'YYYY-MM-DD', min, km, effort}
+  activities: [],    // runs and swims: {id, type, date 'YYYY-MM-DD', sec, min, km, rpe, effort, hr, runType, where, shoes, leftLeg, notes, sessionId}
   active: null,      // workout in progress (for resume)
   notes: {},         // exerciseId -> text
   timers: {},        // exerciseId -> {work, rest} seconds, for holds
@@ -94,7 +94,8 @@ export const store = {
   reset() { state = structuredClone(DEFAULTS); state.equipment = structuredClone(DEFAULT_EQUIPMENT); state.eqRev = EQ_REV; save(); },
   equipment() { return state.equipment; },
   activities() { return state.activities || (state.activities = []); },
-  addActivity(a) { this.activities().push({ ...a, id: 'act' + Date.now() }); save(); },
+  addActivity(a) { const item = { ...a, id: 'act' + Date.now() }; this.activities().push(item); save(); return item; },
+  updateActivity(id, patch) { const a = this.activities().find(x => x.id === id); if (a) { Object.assign(a, patch); save(); } return a; },
   setTimer(exId, v) { (state.timers ||= {})[exId] = v; save(); },
   deleteSession(id) { state.sessions = state.sessions.filter(s => s.id !== id); save(); },
   deleteActivity(id) { state.activities = this.activities().filter(a => a.id !== id); save(); },
