@@ -12,12 +12,11 @@ export async function loadData() {
   for (const e of exs.exercises) data.ex[e.id] = e;
 }
 
-export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const WEIGHTED = new Set(['dumbbells', 'barbell', 'kettlebell', 'plate', 'cable_machine', 'leg_extension_machine',
   'leg_curl_machine', 'leg_press_machine', 'smith_machine']);
 const LOWER = new Set(['lower_quad', 'lower_hinge']);
 
-// Optional extras on top of the coach's plan (toggled in Settings).
+// Optional leg-readiness extras on top of the coach's plan, switched on per workout.
 const SIDES = (l, r, reps) => ({ left: { sets: l, reps }, right: { sets: r, reps } });
 const EXTRA = {
   ankles: { id: 'x-ankles', type: 'circuit', extra: true, name: { en: 'Ankle mobility (extra)', es: 'Movilidad de tobillo (extra)' }, items: [
@@ -32,34 +31,26 @@ const EXTRA = {
     { exerciseId: 'calf_raise_bent_sl', sets: 3, reps: 12, per: 'leg', sides: SIDES(3, 2, 12) },
   ] },
 };
-export const POGO_DAY = 'wed';
-function withExtras(day, st) {
+function withExtras(day) {
   const blocks = [...day.blocks], load = { ...(day.muscleLoad || {}) };
-  if (st.extraAnkles) blocks.splice(blocks.findIndex(b => b.type === 'warmup') + 1, 0, EXTRA.ankles);
-  if (st.extraPogo && day.weekday === POGO_DAY) {
-    const i = blocks.findIndex(b => b.id === 'main');
-    blocks.splice(i < 0 ? blocks.length : i, 0, EXTRA.pogo);
-    load.calves = (load.calves || 0) + 2;
-  }
-  if (st.extraCalves) { blocks.push(EXTRA.calves); load.calves = (load.calves || 0) + 5; }
-  return { ...day, blocks, muscleLoad: load };
+  blocks.splice(blocks.findIndex(b => b.type === 'warmup') + 1, 0, EXTRA.ankles);
+  const i = blocks.findIndex(b => b.id === 'main');
+  blocks.splice(i < 0 ? blocks.length : i, 0, EXTRA.pogo);
+  blocks.push(EXTRA.calves);
+  load.calves = (load.calves || 0) + 7;
+  return { ...day, blocks, muscleLoad: load, extras: true };
 }
-let daysCache = null, daysKey = '';
-export function allDays() {
-  const st = store.settings();
-  const key = [!!st.extraCalves, !!st.extraAnkles, !!st.extraPogo].join();
-  if (!daysCache || key !== daysKey) {
-    daysKey = key;
-    daysCache = data.plan.weeks.flatMap(w => w.days.map(d => withExtras({ ...d, week: w.week }, st)));
-  }
-  return daysCache;
-}
-// The running warm-up (drills + mini-band activation) lives outside the weekly plan.
+// The coach's routines: one flat pool, no weeks. Old session ids (w1-mon...) still match.
+export function allDays() { return data.plan.routines; }
+// The running warm-up (drills + mini-band activation) lives outside the routine pool.
 export const RUN_DAY = 'run';
-export const runDay = () => data.plan.runWarmup ? { ...data.plan.runWarmup, week: null, weekday: null } : null;
+export const runDay = () => data.plan.runWarmup ? { ...data.plan.runWarmup } : null;
 export const isRunDay = d => !!d && (d.id === RUN_DAY || d === RUN_DAY);
-export function dayById(id) { return id === RUN_DAY ? runDay() : allDays().find(d => d.id === id); }
-export function weekCount() { return data.plan.weeks.length; }
+// extras: add the leg-readiness extras (not for the running warm-up).
+export function dayById(id, extras = false) {
+  const d = id === RUN_DAY ? runDay() : allDays().find(x => x.id === id);
+  return d && extras && id !== RUN_DAY ? withExtras(d) : d;
+}
 
 export function isWeighted(ex) {
   return ex.category === 'strength' && ex.equipment.some(g => g.anyOf.some(q => WEIGHTED.has(q)));
@@ -353,19 +344,15 @@ export function topMuscles(day, n = 5) {
 }
 
 // ---------- Today ----------
-export function weekDays(week) { return allDays().filter(d => d.week === week); }
-
-export function doneInCurrentCycle(dayId) {
-  // A day counts as done if finished after the current week was started.
-  const since = store.s.weekStartedAt ? new Date(store.s.weekStartedAt).getTime() : 0;
-  return store.s.sessions.some(s => s.dayId === dayId && new Date(s.start).getTime() >= since && !s.partial);
+// Score for "what to do next": muscles rested, how long since this routine was done,
+// and no leg-heavy routine the day of or after a run.
+export function dayScore(day, lastMap = muscleLastTrained()) {
+  const last = lastSessionFor(day.id);
+  const since = last ? daysSince(last.start) : null;
+  const gap = since == null ? 1 : Math.min(since, 14) / 14;
+  return freshness(day, lastMap) + 0.6 * gap - (recentRunFor(day) ? 0.5 : 0);
 }
-
-export function suggestedDay() {
-  const st = store.settings();
-  const days = weekDays(st.week);
-  const wd = WEEKDAYS[new Date().getDay()];
-  const todays = days.find(d => d.weekday === wd && !doneInCurrentCycle(d.id));
-  if (todays) return todays;
-  return days.find(d => !doneInCurrentCycle(d.id)) || days[0];
+export function rankedDays(lastMap = muscleLastTrained()) {
+  return allDays().map((d, i) => [d, dayScore(d, lastMap), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
 }
+export function suggestedDay() { return rankedDays()[0]; }

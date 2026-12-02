@@ -24,11 +24,7 @@ const DEFAULTS = {
     restSides: 10,
     weightStep: 1,
     sound: true,
-    week: 1,
     location: 'home',  // 'home' uses your equipment and swaps exercises; 'gym' runs the plan as written
-    extraCalves: true,  // optional extras added on top of the coach's plan
-    extraAnkles: true,
-    extraPogo: false,
     display: 'auto',    // auto | phone | tablet
     tv: 'off',          // off | on | auto (on when an iPad is in landscape)
   },

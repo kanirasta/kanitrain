@@ -40,10 +40,12 @@ const avg = arr => { const v = arr.filter(x => x != null); return v.length ? sum
 const localeOf = () => (getLang() === 'es' ? 'es-UY' : 'en-US');
 
 // Parse "block:item:side:set" keys.
+// The routine as done, with the leg-readiness extras when the workout had them (older sessions: any x- block).
+const dayOf = sess => dayById(sess.dayId, !!sess.extras || [...(sess.plan || []), ...(sess.sets || []).map(x => x.key)].some(k => String(k).startsWith('x-')));
 const parseKey = k => { const [blockId, ii, side, setNo] = k.split(':'); return { blockId, itemIdx: +ii, side: side === 'b' ? null : side, setNo: +setNo }; };
 
 function groups(sess) {
-  const day = dayById(sess.dayId);
+  const day = dayOf(sess);
   const order = sess.plan || [...sess.sets.map(s => s.key), ...(sess.skipped || []).map(s => s.key)];
   const doneBy = Object.fromEntries(sess.sets.map(s => [s.key, s]));
   const skipBy = Object.fromEntries((sess.skipped || []).map(s => [s.key, s]));
@@ -118,7 +120,7 @@ function previousMax(sess, exId) {
 }
 
 export function buildReport(sess) {
-  const day = dayById(sess.dayId);
+  const day = dayOf(sess);
   const name = id => L(data.ex[id]?.name) || id;
   const start = new Date(sess.start), end = new Date(sess.end);
   const dur = end - start;
@@ -131,7 +133,7 @@ export function buildReport(sess) {
   const gs = groups(sess);
 
   const lines = [];
-  lines.push(`# ${r('title')}: ${day ? (day.week ? `${t('week', { n: day.week })} · ${t(day.weekday)}` : L(day.name)) : sess.dayId}`, '');
+  lines.push(`# ${r('title')}: ${day ? L(day.name) : sess.dayId}`, '');
   lines.push(`- ${r('date')}: ${dateTxt}, ${hm(start)} - ${hm(end)}`);
   lines.push(`- ${r('duration')}: ${mins(dur)}${hasTiming ? ` (${mins(work)} ${r('work')}, ${mins(rest)} ${r('rest')}, ${mins(Math.max(0, dur - work - rest))} ${r('other')})` : ''}`);
   lines.push(`- ${r('place')}: ${r(sess.location === 'gym' ? 'gym' : 'home')}`);
@@ -230,8 +232,8 @@ export function buildJSON(sess) {
     schema: 'kanitrain.session/1',
     id: sess.id,
     dayId: sess.dayId,
-    week: dayById(sess.dayId)?.week ?? null,
-    weekday: dayById(sess.dayId)?.weekday ?? null,
+    routine: dayById(sess.dayId)?.name?.en ?? null,
+    legExtras: !!sess.extras,
     start: sess.start,
     end: sess.end,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

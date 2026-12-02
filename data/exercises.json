@@ -7295,6 +7295,221 @@
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
+  },
+  {
+   "id": "incline_push_up",
+   "sourceName": "(upper-body routine) Flexiones inclinadas en la mesa",
+   "name": {
+    "en": "Incline push-up on a table",
+    "es": "Flexiones inclinadas en la mesa"
+   },
+   "category": "strength",
+   "region": "upper_push",
+   "muscles": {
+    "primary": [
+     "chest",
+     "triceps"
+    ],
+    "secondary": [
+     "front_delts",
+     "abs"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "box"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Put your hands on the edge of a sturdy table, a bit wider than your shoulders.",
+     "Walk your feet back until your body is straight from head to heels.",
+     "Lower your chest to the edge, elbows at about 45 degrees from your body.",
+     "Push back up until your arms are straight."
+    ],
+    "es": [
+     "Apoyá las manos en el borde de una mesa firme, un poco más abiertas que los hombros.",
+     "Llevá los pies hacia atrás hasta que el cuerpo quede recto de la cabeza a los talones.",
+     "Bajá el pecho hasta el borde, con los codos a unos 45 grados del cuerpo.",
+     "Empujá hasta estirar los brazos."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Body in one straight line",
+     "Squeeze glutes and abs",
+     "Check the table does not slide"
+    ],
+    "es": [
+     "Cuerpo en una sola línea",
+     "Apretá glúteos y abdomen",
+     "Verificá que la mesa no se mueva"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "0JUrOH--Kdk",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=0JUrOH--Kdk",
+     "title": "How to do an Incline Push-Up | Proper Form & Technique",
+     "channel": "National Academy of Sports Medicine (NASM)",
+     "verified": "2026-12-02"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [],
+    "authored": "Upper-body routine exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "db_pullover_floor",
+   "sourceName": "(upper-body routine) Pullover con mancuerna en el piso",
+   "name": {
+    "en": "Dumbbell pullover on the floor",
+    "es": "Pullover con mancuerna en el piso"
+   },
+   "category": "strength",
+   "region": "upper_pull",
+   "muscles": {
+    "primary": [
+     "lats",
+     "chest"
+    ],
+    "secondary": [
+     "triceps",
+     "abs"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "dumbbells"
+     ],
+     "optional": false
+    },
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Lie on your back, knees bent, feet flat.",
+     "Hold one dumbbell with both hands above your chest, arms almost straight.",
+     "Lower it slowly behind your head until it nearly touches the floor.",
+     "Pull it back over your chest using your back and chest."
+    ],
+    "es": [
+     "Acostate boca arriba, rodillas flexionadas y pies apoyados.",
+     "Sostené una mancuerna con las dos manos sobre el pecho, brazos casi estirados.",
+     "Bajala lento por detrás de la cabeza hasta casi tocar el piso.",
+     "Volvé a llevarla sobre el pecho usando la espalda y el pecho."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Keep the lower back on the floor",
+     "Elbows slightly bent and fixed",
+     "Start light: 5 kg"
+    ],
+    "es": [
+     "Zona lumbar apoyada en el piso",
+     "Codos apenas flexionados y fijos",
+     "Empezá liviano: 5 kg"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "qALakTR1nRI",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=qALakTR1nRI",
+     "title": "Dumbbell Pullover on Floor",
+     "channel": "Onnit Academy",
+     "verified": "2026-12-02"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [],
+    "authored": "Upper-body routine exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "hammer_curl",
+   "sourceName": "(upper-body routine) Curl martillo",
+   "name": {
+    "en": "Hammer curl",
+    "es": "Curl martillo"
+   },
+   "category": "strength",
+   "region": "upper_pull",
+   "muscles": {
+    "primary": [
+     "biceps",
+     "forearms"
+    ],
+    "secondary": []
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "dumbbells"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Stand with a dumbbell in each hand, palms facing each other.",
+     "Curl both dumbbells up, keeping the palms facing in the whole time.",
+     "Lower slowly to straight arms."
+    ],
+    "es": [
+     "De pie con una mancuerna en cada mano, palmas enfrentadas.",
+     "Subí las dos mancuernas manteniendo las palmas enfrentadas todo el tiempo.",
+     "Bajá lento hasta estirar los brazos."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Elbows pinned to the sides",
+     "No swinging"
+    ],
+    "es": [
+     "Codos pegados al cuerpo",
+     "Sin balanceo"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "CFBZ4jN1CMI",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=CFBZ4jN1CMI",
+     "title": "How to do a Dumbbell Hammer Curl",
+     "channel": "National Academy of Sports Medicine (NASM)",
+     "verified": "2026-12-02"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [],
+    "authored": "Upper-body routine exercise written by Claude, pending review"
+   }
   }
  ]
 }

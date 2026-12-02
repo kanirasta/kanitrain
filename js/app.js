@@ -1,8 +1,8 @@
 import { t, L, setLang, getLang, LANGS } from './i18n.js';
 import { store, requestPersistence } from './store.js';
 import {
-  data, loadData, allDays, dayById, weekCount, buildSteps, estimateMinutes, exerciseIdsOf, exerciseHistory,
-  lastValuesFor, muscleLastTrained, recentRunFor, actTime, daysSince, freshness, topMuscles, weekDays, doneInCurrentCycle,
+  data, loadData, dayById, buildSteps, estimateMinutes, exerciseIdsOf, exerciseHistory,
+  lastValuesFor, muscleLastTrained, recentRunFor, actTime, daysSince, freshness, topMuscles, rankedDays,
   suggestedDay, isLowerUnilateral, lastSessionFor, resolveItem, homeReport, equipmentNeeded, timerFor, sideMode, canAlternate,
   RUN_DAY, isRunDay, effortBand,
 } from './plan.js';
@@ -12,7 +12,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-11-29a';
+export const BUILD = '2026-12-02b';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -21,6 +21,7 @@ const ui = {
   calMonth: null,       // 'YYYY-MM' shown in the calendar
   calDay: null,         // 'YYYY-MM-DD' selected in the calendar
   dayId: null,          // day shown on home
+  extras: false,        // leg-readiness extras switched on for the workout about to start
   sheet: null,          // {type:'ex', exId, item} | {type:'days'} | {type:'steps'} | {type:'menu'}
   summaryId: null,
   draft: null,          // {key, reps, weight}
@@ -41,7 +42,7 @@ function rel(ts) {
   if (d === 1) return t('yesterday');
   return t('daysAgo', { n: d });
 }
-const dayTitle = d => (d.week ? `${t('week', { n: d.week })} · ${t(d.weekday)}` : L(d.name));
+const dayTitle = d => L(d.name);
 const perLabel = p => ({ side: t('perSide'), leg: t('perLeg'), arm: t('perArm'), step: t('perStep') }[p] || '');
 const fmtW = w => (w == null || w === '' ? '' : `${+w} ${t('kg')}`);
 
@@ -103,9 +104,9 @@ function renderTabs() {
 
 // ---------- home ----------
 function renderHome() {
-  const day = dayById(ui.dayId) || suggestedDay();
-  ui.dayId = day.id;
-  const isRun = isRunDay(day);
+  if (!dayById(ui.dayId)) { ui.dayId = suggestedDay().id; ui.extras = false; }
+  const isRun = isRunDay(ui.dayId);
+  const day = dayById(ui.dayId, ui.extras && !isRun);
   const active = store.s.active;
   const lastMap = muscleLastTrained();
   const last = lastSessionFor(day.id);
@@ -163,6 +164,8 @@ function renderHome() {
     ${isRun ? `<p class="muted small run-intro">${t('runIntro')}</p>` : ''}
     ${install}${resume}
     ${runCard}${locSeg}${gymCard}${swapLine}
+    ${isRun ? '' : `<section class="card leg-extras"><div class="switch-row"><div><b>${t('legExtras')}</b><p class="muted small">${t('legExtrasHint')}</p></div>
+      <button class="switch ${ui.extras ? 'on' : ''}" role="switch" aria-checked="${ui.extras}" data-a="extras" aria-label="${t('legExtras')}"><span></span></button></div></section>`}
     <section class="card"><h2>${t('muscles')}</h2><div class="chips">${muscles}</div>
       <button class="btn ghost small log-act" data-a="log-act">+ ${t('logActivity')}</button></section>
     <section class="card"><h2>${t('equipment')}</h2><ul class="equip">${equip}</ul></section>
@@ -199,10 +202,15 @@ function renderSheet() {
   $sheet.querySelector('.sheet-body').scrollTop = keepScroll;
 }
 
+// A block of a routine, including the leg-readiness extras (their ids start with x-).
+function blockOf(dayId, blockId) {
+  const day = dayById(dayId, String(blockId).startsWith('x-'));
+  return day ? day.blocks.find(b => b.id === blockId) : null;
+}
+
 function renderExSheet({ exId, blockId, itemIdx, dayId }) {
   const ex = data.ex[exId];
-  const day = dayById(dayId);
-  const item = day && blockId != null ? day.blocks.find(b => b.id === blockId)?.items[itemIdx] : null;
+  const item = blockId != null ? blockOf(dayId, blockId)?.items[itemIdx] : null;
   const v = ex.videos[0];
   const lastMap = muscleLastTrained();
   const prim = ex.muscles.primary.map(m => `<span class="chip strong">${esc(muscleName(m))}</span>`).join('');
@@ -237,7 +245,7 @@ function renderExSheet({ exId, blockId, itemIdx, dayId }) {
 
 function sideModeSeg(ex, item, dayId, blockId) {
   if (!item) return '';
-  const day = dayById(dayId); const block = day && day.blocks.find(b => b.id === blockId);
+  const block = blockOf(dayId, blockId);
   if (!block || !canAlternate(item, ex.id, block.type)) return '';
   const m = sideMode(ex.id);
   return `<div class="side-mode"><h3>${t('sidesTitle')}</h3><div class="seg">
@@ -257,7 +265,7 @@ function setSideMode(exId, mode) {
   const started = [...items].filter(it => Object.keys(a.done).some(k => k.startsWith(it + ':')));
   if (started.length) { store.setActive(a); showToast(t('sidesNextTime')); return; }
   (a.modes ||= {})[exId] = mode;
-  loadSteps(a.dayId, a.location || 'gym', a.modes);
+  loadSteps(a.dayId, a.location || 'gym', a.modes, !!a.extras);
   const remap = list => {
     const out = []; const added = new Set();
     for (const k of list) {
@@ -279,36 +287,34 @@ function setSideMode(exId, mode) {
 
 function renderDaysSheet() {
   const lastMap = muscleLastTrained();
-  const week = store.settings().week;
+  const top = suggestedDay().id;
   const row = d => {
     const f = Math.round(freshness(d, lastMap) * 100);
-    const done = doneInCurrentCycle(d.id);
+    const last = lastSessionFor(d.id);
     const chips = topMuscles(d, 4).map(m => `<span class="chip">${esc(muscleName(m))}<small>${rel(lastMap[m])}</small></span>`).join('');
     return `<button class="day-row ${d.id === ui.dayId ? 'on' : ''}" data-a="pickday" data-day="${d.id}">
-      <div class="day-head"><b>${esc(dayTitle(d))}</b>${done ? `<span class="done-badge">${ICON.check}</span>` : ''}${store.settings().location === 'home' && homeReport(d).gymBetter ? `<span class="gym-badge">${t('gymBadge')}</span>` : ''}<span class="fresh" style="--f:${f}%">${t('freshness', { pct: f })}</span></div>
+      <div class="day-head"><b>${esc(dayTitle(d))}</b>${d.id === top ? `<span class="next-badge">${t('upNext')}</span>` : ''}${store.settings().location === 'home' && homeReport(d).gymBetter ? `<span class="gym-badge">${t('gymBadge')}</span>` : ''}<span class="fresh" style="--f:${f}%">${t('freshness', { pct: f })}</span></div>
+      <p class="muted small day-last">${last ? t('doneOn', { when: rel(last.start) }) : t('notDone')}${recentRunFor(d) ? ` · ${t('afterRun')}` : ''}</p>
       <div class="chips">${chips}</div></button>`;
   };
-  const sortF = arr => arr.map(d => [d, freshness(d, lastMap) - (doneInCurrentCycle(d.id) ? 1 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-  const thisW = sortF(weekDays(week)).map(row).join('');
-  const others = sortF(allDays().filter(d => d.week !== week)).map(row).join('');
-  return `<h2 class="sheet-title">${t('pickDay')}</h2><p class="muted">${t('sortedHint')}</p>
-    <h3>${t('thisWeek')}</h3>${thisW}<h3>${t('otherWeeks')}</h3>${others}`;
+  return `<h2 class="sheet-title">${t('pickDay')}</h2><p class="muted">${t('sortedHint')}</p>${rankedDays(lastMap).map(row).join('')}`;
 }
 
 // ---------- workout engine ----------
 let steps = [], stepMap = {};
-function loadSteps(dayId, location, modes) { steps = buildSteps(dayById(dayId), location, modes); stepMap = Object.fromEntries(steps.map(s => [s.key, s])); }
+function loadSteps(dayId, location, modes, extras) { steps = buildSteps(dayById(dayId, extras), location, modes); stepMap = Object.fromEntries(steps.map(s => [s.key, s])); }
 
 function startWorkout() {
   unlockAudio();
   const day = dayById(ui.dayId);
   const location = store.settings().location;
-  loadSteps(day.id, location, {});
+  const extras = !!ui.extras && !isRunDay(day);
+  loadSteps(day.id, location, {}, extras);
   const modes = Object.fromEntries([...new Set(steps.map(s => s.exId))].map(id => [id, sideMode(id)]));
   store.setActive({
     id: 's' + Date.now(), dayId: day.id, start: new Date().toISOString(),
     location, order: steps.map(s => s.key), plan: steps.map(s => s.key), pos: 0, done: {}, phase: 'work', restEnd: null, restTotal: 0,
-    timer: null, workAt: Date.now(), rest: null, redos: {}, events: [], modes,
+    timer: null, workAt: Date.now(), rest: null, redos: {}, events: [], modes, extras,
   });
   ui.draft = null;
   ui.screen = 'workout';
@@ -320,7 +326,7 @@ function startWorkout() {
 function resumeWorkout() {
   unlockAudio();
   const a = store.s.active;
-  loadSteps(a.dayId, a.location || 'gym', a.modes || {});
+  loadSteps(a.dayId, a.location || 'gym', a.modes || {}, !!a.extras);
   a.order = a.order.filter(k => stepMap[k]);
   logEvent('resume');
   store.setActive(a);
@@ -479,32 +485,19 @@ function finishWorkout() {
     id: a.id, dayId: a.dayId, start: a.start, end: new Date().toISOString(),
     sets, totalSteps: total, partial: sets.length < total / 2, notes: '',
     location: a.location || 'gym', plan: [...sets.map(x => x.key), ...skipped.map(x => x.key)], skipped, events: a.events || [], rpe: null,
-    settings: { restStrength: st.restStrength, restCircuit: st.restCircuit, restSides: st.restSides, extraCalves: st.extraCalves, extraAnkles: st.extraAnkles, extraPogo: st.extraPogo },
+    extras: !!a.extras,
+    settings: { restStrength: st.restStrength, restCircuit: st.restCircuit, restSides: st.restSides },
   };
   sess.report = buildReport(sess);
   store.addSession(sess);
   store.setActive(null);
   keepAwake(false);
   sound.end();
-  checkWeekAdvance(sess);
   ui.summaryId = sess.id;
   ui.summaryFrom = 'home';
   ui.screen = 'summary';
-  ui.dayId = null;
+  ui.dayId = null; ui.extras = false;
   render();
-}
-
-function checkWeekAdvance(sess) {
-  const st = store.settings();
-  const days = weekDays(st.week);
-  if (days.every(d => doneInCurrentCycle(d.id))) {
-    const next = st.week >= weekCount() ? 1 : st.week + 1;
-    // Remember, so deleting this workout can undo the week change.
-    if (sess) store.updateSession(sess.id, { weekAdvance: { from: st.week, to: next, prevStartedAt: store.s.weekStartedAt || null } });
-    store.s.weekStartedAt = new Date().toISOString();
-    store.setSetting('week', next);
-    setTimeout(() => showToast(t('weekDone', { n: days[0].week, m: next })), 400);
-  }
 }
 
 // ---------- workout view ----------
@@ -707,8 +700,6 @@ function syncLine(sess) {
 function deleteSession(id) {
   const sess = store.s.sessions.find(x => x.id === id);
   if (!sess) return;
-  const wa = sess.weekAdvance;
-  if (wa && store.settings().week === wa.to) { store.s.weekStartedAt = wa.prevStartedAt; store.setSetting('week', wa.from); }
   sync.remove(sess);
   store.deleteSession(id);
   sync.flush();
@@ -947,12 +938,10 @@ function renderSettings() {
   const st = store.settings();
   const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(st[key]) === String(v) ? 'on' : ''}" data-a="set" data-k="${key}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
   const secOpts = arr => arr.map(n => [n, t('seconds', { n })]);
-  const weeks = Array.from({ length: weekCount() }, (_, i) => [i + 1, String(i + 1)]);
   return `<main class="settings"><header class="top"><h1>${t('settings')}</h1></header>
     <section class="card"><h2>${t('language')}</h2>${seg('lang', LANGS)}</section>
     <section class="card"><h2>${t('displayTitle')}</h2>${seg('display', [['auto', t('dispAuto')], ['phone', t('dispPhone')], ['tablet', t('dispTablet')]])}
       <h2>${t('tvTitle')}</h2>${seg('tv', [['off', t('off')], ['on', t('on')], ['auto', t('tvAuto')]])}<p class="muted small">${t('tvHint')}</p></section>
-    <section class="card"><h2>${t('currentWeek')}</h2>${seg('week', weeks)}</section>
     <section class="card"><h2>${t('restStrength')}</h2>${seg('restStrength', secOpts([60, 90, 120, 180]))}
       <h2>${t('restCircuit')}</h2>${seg('restCircuit', secOpts([0, 30, 45, 60]))}
       <h2>${t('restSides')}</h2>${seg('restSides', secOpts([0, 5, 10, 20]))}</section>
@@ -960,10 +949,6 @@ function renderSettings() {
     <section class="card"><h2>${t('sound')}</h2>${seg('sound', [[true, t('on')], [false, t('off')]])}
       <button class="btn ghost small" data-a="test-sound">${t('soundTest')}</button><p class="muted small">${t('soundHint')}</p></section>
     ${renderEquipmentCard()}
-    <section class="card extras"><h2>${t('extras')}</h2><p class="muted small">${t('extrasHint')}</p>
-      <h3>${t('extraCalves')}</h3>${seg('extraCalves', [[true, t('on')], [false, t('off')]])}
-      <h3>${t('extraAnkles')}</h3>${seg('extraAnkles', [[true, t('on')], [false, t('off')]])}
-      <h3>${t('extraPogo')}</h3>${seg('extraPogo', [[true, t('on')], [false, t('off')]])}<p class="muted small">${t('extraPogoHint')}</p></section>
     ${renderSyncCard()}
     <section class="card"><h2>${t('data')}</h2>
       <p class="muted small">${store.s.lastBackupAt ? t('lastBackup', { when: rel(store.s.lastBackupAt) }) : t('noBackup')}</p>
@@ -1022,6 +1007,7 @@ document.addEventListener('click', async e => {
       mountVideo(box, { id, start: +start || 0, end: +box.dataset.end || null });
       return;
     }
+    case 'extras': ui.extras = !ui.extras; break;
     case 'start': startWorkout(); return;
     case 'resume': resumeWorkout(); return;
     case 'discard': if (confirm(t('discard') + '?')) { store.setActive(null); } break;
@@ -1081,7 +1067,7 @@ document.addEventListener('click', async e => {
       store.setTimer(step.exId, next);
       const tm = A().timer; const delta = next.work - now.work;
       if (tm && k === 'work') { if (tm.running) tm.endAt += delta * 1000; else tm.remaining = Math.max(1, tm.remaining + delta); }
-      loadSteps(A().dayId, A().location || 'gym', A().modes || {});
+      loadSteps(A().dayId, A().location || 'gym', A().modes || {}, !!A().extras);
       store.setActive(A());
       break;
     }
@@ -1122,9 +1108,8 @@ document.addEventListener('click', async e => {
     }
     case 'set': {
       const k = el.dataset.k; let v = el.dataset.v;
-      if (['restStrength', 'restCircuit', 'restSides', 'week', 'weightStep'].includes(k)) v = +v;
-      if (k === 'sound' || k.startsWith('extra')) v = v === 'true';
-      if (k === 'week' && v !== store.settings().week) { store.s.weekStartedAt = new Date().toISOString(); ui.dayId = null; }
+      if (['restStrength', 'restCircuit', 'restSides', 'weightStep'].includes(k)) v = +v;
+      if (k === 'sound') v = v === 'true';
       store.setSetting(k, v);
       if (k === 'lang') setLang(v);
       if (k === 'display' || k === 'tv') applyLayout(store.settings());
