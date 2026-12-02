@@ -570,11 +570,11 @@
               "sourceText": "Rodillas al pecho 3x10 c/lado"
             },
             {
-              "exerciseId": "thread_the_needle",
+              "exerciseId": "open_book",
               "sets": 3,
               "reps": 10,
               "per": "side",
-              "sourceText": "Cruzar brazos en cuatro apoyos 3x10 c/lado"
+              "note": "Variety: replaces thread_the_needle (same intent)"
             }
           ]
         },
@@ -714,11 +714,11 @@
               "sourceText": "De costado abrir brazos 3x10 c/lado"
             },
             {
-              "exerciseId": "hip_90_90",
+              "exerciseId": "knee_windshield_wipers",
               "sets": 3,
               "reps": 10,
               "per": "side",
-              "sourceText": "Cadera 90°-90° 3x10 c/lado"
+              "note": "Variety: replaces hip_90_90 (same intent)"
             }
           ]
         },
@@ -868,11 +868,11 @@
               "sourceText": "Doblar y estirar rodillas 3x10 c/lado"
             },
             {
-              "exerciseId": "knee_windshield_wipers",
+              "exerciseId": "hip_90_90",
               "sets": 3,
               "reps": 10,
               "per": "side",
-              "sourceText": "Rodilla a los lados 3x10 c/lado"
+              "note": "Variety: replaces knee_windshield_wipers (same intent)"
             },
             {
               "exerciseId": "rock_back_quadruped",
@@ -1019,25 +1019,22 @@
             {
               "exerciseId": "cat_cow",
               "sets": 3,
-              "reps": 10,
-              "sourceText": "Lomo de gato 3x10"
+              "reps": 10
             },
             {
-              "exerciseId": "knee_to_chest_alt",
+              "exerciseId": "heel_slides",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "Rodillas al pecho 3x10 c/lado"
+              "per": "side"
             },
             {
-              "exerciseId": "thread_the_needle",
+              "exerciseId": "open_book",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "Cruzar brazos en cuatro apoyos 3x10 c/lado"
+              "per": "side"
             }
           ],
-          "note": "Added: the PDF left mobility out of week 3, likely by mistake."
+          "note": "Added: the PDF left mobility out of week 3. Same intent as week 1, different drills for variety."
         },
         {
           "id": "activation",
@@ -1174,25 +1171,22 @@
             {
               "exerciseId": "pelvic_tilt",
               "sets": 3,
-              "reps": 10,
-              "sourceText": "Básculas de pelvis 3x10"
+              "reps": 10
             },
             {
-              "exerciseId": "open_book",
+              "exerciseId": "thread_the_needle",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "De costado abrir brazos 3x10 c/lado"
+              "per": "side"
             },
             {
-              "exerciseId": "hip_90_90",
+              "exerciseId": "knee_windshield_wipers",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "Cadera 90°-90° 3x10 c/lado"
+              "per": "side"
             }
           ],
-          "note": "Added: the PDF left mobility out of week 3, likely by mistake."
+          "note": "Added: the PDF left mobility out of week 3. Same intent as week 1, different drills for variety."
         },
         {
           "id": "activation",
@@ -1331,27 +1325,24 @@
           },
           "items": [
             {
-              "exerciseId": "heel_slides",
+              "exerciseId": "knee_to_chest_alt",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "Doblar y estirar rodillas 3x10 c/lado"
+              "per": "side"
             },
             {
-              "exerciseId": "knee_windshield_wipers",
+              "exerciseId": "hip_90_90",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "Rodilla a los lados 3x10 c/lado"
+              "per": "side"
             },
             {
               "exerciseId": "rock_back_quadruped",
               "sets": 3,
-              "reps": 10,
-              "sourceText": "Sentarse sobre talones + 4 apoyos 3x10"
+              "reps": 10
             }
           ],
-          "note": "Added: the PDF left mobility out of week 3, likely by mistake."
+          "note": "Added: the PDF left mobility out of week 3. Same intent as week 1, different drills for variety."
         },
         {
           "id": "activation",
@@ -1476,22 +1467,18 @@
             {
               "exerciseId": "cat_cow",
               "sets": 3,
-              "reps": 10,
-              "sourceText": "Lomo de gato 3x10"
+              "reps": 10
             },
             {
-              "exerciseId": "knee_to_chest_alt",
+              "exerciseId": "wall_slide",
               "sets": 3,
-              "reps": 10,
-              "per": "side",
-              "sourceText": "Rodillas al pecho 3x10 c/lado"
+              "reps": 10
             },
             {
               "exerciseId": "thread_the_needle",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "Cruzar brazos en cuatro apoyos 3x10 c/lado"
+              "per": "side"
             }
           ]
         },
@@ -1504,25 +1491,20 @@
           },
           "items": [
             {
-              "exerciseId": "plank_reach",
+              "exerciseId": "scapular_push_up",
               "sets": 3,
-              "reps": 8,
-              "per": "side",
-              "note": "8 touches per side",
-              "sourceText": "Plancha frontal con toques frontales 3x8 c/toque"
+              "reps": 10
             },
             {
-              "exerciseId": "plate_crunch",
+              "exerciseId": "prone_ytw",
               "sets": 3,
-              "reps": 12,
-              "sourceText": "Abs cortos con disco 3x12"
+              "reps": 5
             },
             {
-              "exerciseId": "heel_touches",
+              "exerciseId": "dead_bug",
               "sets": 3,
               "reps": 8,
-              "per": "side",
-              "sourceText": "Toques de talón 3x8 c/lado"
+              "per": "side"
             }
           ]
         },
@@ -1608,24 +1590,21 @@
           },
           "items": [
             {
-              "exerciseId": "pelvic_tilt",
-              "sets": 3,
-              "reps": 10,
-              "sourceText": "Básculas de pelvis 3x10"
-            },
-            {
               "exerciseId": "open_book",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "De costado abrir brazos 3x10 c/lado"
+              "per": "side"
             },
             {
-              "exerciseId": "hip_90_90",
+              "exerciseId": "child_pose_side_reach",
               "sets": 3,
-              "reps": 10,
-              "per": "side",
-              "sourceText": "Cadera 90°-90° 3x10 c/lado"
+              "reps": 6,
+              "per": "side"
+            },
+            {
+              "exerciseId": "band_dislocate",
+              "sets": 3,
+              "reps": 10
             }
           ]
         },
@@ -1638,25 +1617,20 @@
           },
           "items": [
             {
-              "exerciseId": "dead_bug",
+              "exerciseId": "scapular_pull_up",
               "sets": 3,
-              "reps": 8,
-              "per": "side",
-              "sourceText": "Bicho muerto 3x8 c/lado"
+              "reps": 8
+            },
+            {
+              "exerciseId": "band_pull_apart",
+              "sets": 3,
+              "reps": 15
             },
             {
               "exerciseId": "superman_alt",
               "sets": 3,
               "reps": 8,
-              "per": "side",
-              "sourceText": "Superman 3x8 c/lado"
-            },
-            {
-              "exerciseId": "side_lying_oblique_crunch",
-              "sets": 3,
-              "reps": 8,
-              "per": "side",
-              "sourceText": "Oblicuos a los lados 3x8 c/lado"
+              "per": "side"
             }
           ]
         },
@@ -1712,6 +1686,7 @@
         "flat_bench/box/couch_chair",
         "mat",
         "pull_up_bar",
+        "resistance_band",
         "stationary_bike/treadmill"
       ]
     },
@@ -1744,24 +1719,21 @@
           },
           "items": [
             {
-              "exerciseId": "heel_slides",
+              "exerciseId": "thread_the_needle",
               "sets": 3,
               "reps": 10,
-              "per": "side",
-              "sourceText": "Doblar y estirar rodillas 3x10 c/lado"
+              "per": "side"
             },
             {
-              "exerciseId": "knee_windshield_wipers",
+              "exerciseId": "wall_slide",
               "sets": 3,
-              "reps": 10,
-              "per": "side",
-              "sourceText": "Rodilla a los lados 3x10 c/lado"
+              "reps": 10
             },
             {
-              "exerciseId": "rock_back_quadruped",
+              "exerciseId": "child_pose_side_reach",
               "sets": 3,
-              "reps": 10,
-              "sourceText": "Sentarse sobre talones + 4 apoyos 3x10"
+              "reps": 6,
+              "per": "side"
             }
           ]
         },

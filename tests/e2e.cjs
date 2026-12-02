@@ -648,6 +648,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(r[0] !== r[1], 'same routine suggested after doing it today: ' + r);
   });
 
+  await test('pool: upper routines warm up shoulders and scapulae, thread the needle has the right video', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js');
+      const ids = (id, b) => m.dayById(id).blocks.find(x => x.id === b).items.map(i => i.exerciseId);
+      return { a: ids('up-a', 'mobility').concat(ids('up-a', 'activation')), b: ids('up-b', 'activation'), v: m.data.ex.thread_the_needle.videos[0].youtubeId,
+        home: m.buildSteps(m.dayById('up-b'), 'home').some(s => s.exId === 'prone_ytw') };
+    });
+    assert(r.a.includes('wall_slide') && r.a.includes('scapular_push_up') && !r.a.includes('knee_to_chest_alt'), 'up-a: ' + r.a);
+    assert(r.b.includes('scapular_pull_up') && r.b.includes('band_pull_apart'), 'up-b: ' + r.b);
+    assert(r.v === 'SkQhKf74nZk', 'video ' + r.v);
+    assert(r.home, 'no home swap for band pull-apart');
+  });
+
   // ---------- leg readiness extras ----------
   await test('extras: switch is off by default and the plan has no extra blocks', async () => {
     await goHomeDay('w1-mon');
