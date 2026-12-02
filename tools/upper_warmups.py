@@ -169,6 +169,17 @@ for r in P['routines']:
         b['items'] = VARY[r['id']]
         b['note'] = 'Added: the PDF left mobility out of week 3. Same intent as week 1, different drills for variety.'
 
+# Full body 4-6 (the coach's): one drill each swapped for one with the same intent, approved 2026-12-02.
+SWAP = {'w2-mon': ('thread_the_needle', 'open_book'), 'w2-wed': ('hip_90_90', 'knee_windshield_wipers'),
+        'w2-fri': ('knee_windshield_wipers', 'hip_90_90')}
+for r in P['routines']:
+    if r['id'] in SWAP:
+        old, new = SWAP[r['id']]
+        b = next(b for b in r['blocks'] if b['id'] == 'mobility')
+        for i in b['items']:
+            if i['exerciseId'] == old:
+                i['exerciseId'] = new; i.pop('sourceText', None); i['note'] = f'Variety: replaces {old} (same intent)'
+
 def equip(r):
     out = set()
     for b in r['blocks']:

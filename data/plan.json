@@ -570,11 +570,11 @@
               "sourceText": "Rodillas al pecho 3x10 c/lado"
             },
             {
-              "exerciseId": "thread_the_needle",
+              "exerciseId": "open_book",
               "sets": 3,
               "reps": 10,
               "per": "side",
-              "sourceText": "Cruzar brazos en cuatro apoyos 3x10 c/lado"
+              "note": "Variety: replaces thread_the_needle (same intent)"
             }
           ]
         },
@@ -714,11 +714,11 @@
               "sourceText": "De costado abrir brazos 3x10 c/lado"
             },
             {
-              "exerciseId": "hip_90_90",
+              "exerciseId": "knee_windshield_wipers",
               "sets": 3,
               "reps": 10,
               "per": "side",
-              "sourceText": "Cadera 90°-90° 3x10 c/lado"
+              "note": "Variety: replaces hip_90_90 (same intent)"
             }
           ]
         },
@@ -868,11 +868,11 @@
               "sourceText": "Doblar y estirar rodillas 3x10 c/lado"
             },
             {
-              "exerciseId": "knee_windshield_wipers",
+              "exerciseId": "hip_90_90",
               "sets": 3,
               "reps": 10,
               "per": "side",
-              "sourceText": "Rodilla a los lados 3x10 c/lado"
+              "note": "Variety: replaces knee_windshield_wipers (same intent)"
             },
             {
               "exerciseId": "rock_back_quadruped",
