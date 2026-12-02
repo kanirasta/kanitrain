@@ -376,3 +376,14 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 .cal-sets li { padding: 3px 0; border-top: 1px solid var(--line); }
 .cal-sets li:first-child { border-top: 0; }
 .act-form .btn.big { width: 100%; justify-content: center; text-align: center; }
+
+/* Leg readiness extras: per-workout switch and the blocks it adds */
+.leg-extras .switch-row { display: flex; align-items: center; gap: 14px; justify-content: space-between; }
+.leg-extras p { margin: 4px 0 0; }
+.switch { flex: none; width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 0; background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.switch.on { background: var(--accent); }
+.switch.on span { transform: translateX(20px); }
+.block.extra h3 { color: var(--accent); }
+.next-badge { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 3px 7px; border-radius: 8px; }
+.day-last { margin: 2px 0 6px; }
