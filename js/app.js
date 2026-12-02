@@ -12,7 +12,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-02b';
+export const BUILD = '2026-12-02c';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
