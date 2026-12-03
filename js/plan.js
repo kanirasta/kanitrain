@@ -36,8 +36,9 @@ function withExtras(day) {
   blocks.splice(blocks.findIndex(b => b.type === 'warmup') + 1, 0, EXTRA.ankles);
   const i = blocks.findIndex(b => b.id === 'main');
   blocks.splice(i < 0 ? blocks.length : i, 0, EXTRA.pogo);
-  blocks.push(EXTRA.calves);
-  load.calves = (load.calves || 0) + 7;
+  // Full body routines already end with a short calf block; extras add the full calf block only where there is none.
+  if (!blocks.some(b => b.id === 'calves')) { blocks.push(EXTRA.calves); load.calves = (load.calves || 0) + 7; }
+  else load.calves = (load.calves || 0) + 1;
   return { ...day, blocks, muscleLoad: load, extras: true };
 }
 // The coach's routines: one flat pool, no weeks. Old session ids (w1-mon...) still match.

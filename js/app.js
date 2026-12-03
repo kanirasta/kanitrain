@@ -152,7 +152,7 @@ function renderHome() {
       <button class="${isRun ? '' : 'on'}" data-a="mode" data-v="strength">${t('modeStrength')}</button>
       <button class="${isRun ? 'on' : ''}" data-a="mode" data-v="run">${t('modeRun')}</button></div>`;
   return `<main class="home">
-    ${weekStrip()}${runPendingCard()}${modeSeg}
+    ${weekStrip()}${runPendingCard()}${runNudgeCard()}${modeSeg}
     <header class="top">
       <div>
         <p class="eyebrow">${isRun ? t('beforeRun') : day.id === suggestedDay().id ? t('upNext') : t('pickDay')}</p>
@@ -338,11 +338,16 @@ function resumeWorkout() {
 const A = () => store.s.active;
 // Timing for the report: when the current set started, and the rest after each set.
 function logEvent(type, extra = {}) { const a = A(); (a.events ||= []).push({ type, at: new Date().toISOString(), ...extra }); }
-function endRest(at = Date.now()) {
+// how: 'timer' (ran out), 'skip' (Skip rest or Skip), 'jump' (picked another step), 'finish'.
+function endRest(at = Date.now(), how = 'skip') {
   const a = A();
   if (a.rest && a.done[a.rest.key]) {
-    a.done[a.rest.key].restSec = Math.max(0, Math.round((at - a.rest.start) / 1000));
-    a.done[a.rest.key].restTargetSec = a.restTotal;
+    const d = a.done[a.rest.key];
+    d.restSec = Math.max(0, Math.round((at - a.rest.start) / 1000));
+    d.restTargetSec = a.restTotal;
+    d.restPlannedSec = a.rest.planned ?? a.restTotal;
+    d.restEnd = how;
+    if (a.rest.adj) { d.restAdjustSec = a.rest.adj; d.restAdjusts = a.rest.adjN || 0; }
   }
   a.rest = null; a.phase = 'work'; a.restEnd = null; a.workAt = at;
 }
@@ -366,10 +371,13 @@ function draftFor(step) {
       weight: prev?.weight ?? pick(today) ?? lastL?.weight ?? null };
     return ui.draft;
   }
+  // Exercises can carry a suggested starting weight (exercises.json suggestedWeightKg): used when last time was lighter.
+  const sug = data.ex[step.exId]?.suggestedWeightKg ?? null;
+  const fromLast = last?.weight != null && sug != null ? Math.max(+last.weight, sug) : (last?.weight ?? sug);
   ui.draft = {
     key: step.key,
     reps: prev?.reps ?? step.reps ?? null,
-    weight: prev?.weight ?? pick(todaySame) ?? pick(today) ?? last?.weight ?? null,
+    weight: prev?.weight ?? pick(todaySame) ?? pick(today) ?? (step.weighted ? fromLast : null) ?? null,
   };
   return ui.draft;
 }
@@ -401,7 +409,7 @@ function completeStep(extra = {}) {
   a.pos = p;
   if (p >= a.order.length) { store.setActive(a); finishWorkout(); return; }
   const rest = step.restAfter || 0;
-  if (rest > 0) { a.phase = 'rest'; a.restTotal = rest; a.restEnd = now + rest * 1000; a.rest = { key: step.key, start: now }; }
+  if (rest > 0) { a.phase = 'rest'; a.restTotal = rest; a.restEnd = now + rest * 1000; a.rest = { key: step.key, start: now, planned: rest, adj: 0, adjN: 0 }; }
   else { a.phase = 'work'; a.workAt = now; }
   store.setActive(a);
   sound.tap();
@@ -451,7 +459,7 @@ function jumpTo(key) {
   if (a.done[key]) return;
   a.order = a.order.filter(k => k !== key);
   a.order.splice(a.pos, 0, key);
-  if (a.phase === 'rest') endRest();
+  if (a.phase === 'rest') endRest(Date.now(), 'jump');
   logEvent('jump', { key, exId: stepMap[key].exId });
   a.phase = 'work'; a.timer = null; ui.draft = null; a.workAt = Date.now();
   store.setActive(a);
@@ -461,7 +469,7 @@ function jumpTo(key) {
 
 function finishWorkout() {
   const a = A();
-  if (a.phase === 'rest') endRest();
+  if (a.phase === 'rest') endRest(Date.now(), 'finish');
   logEvent('finish');
   // Alternating sets are logged as a left set and a right set, same as one-side-then-the-other.
   const sideKey = (k, side) => k.replace(':alt:', `:${side}:`);
@@ -487,6 +495,8 @@ function finishWorkout() {
     location: a.location || 'gym', plan: [...sets.map(x => x.key), ...skipped.map(x => x.key)], skipped, events: a.events || [], rpe: null,
     extras: !!a.extras,
     settings: { restStrength: st.restStrength, restCircuit: st.restCircuit, restSides: st.restSides },
+    // Hold timers (work/rest seconds) as set for this workout.
+    timers: Object.fromEntries([...new Set(sets.filter(x => data.ex[x.exId]?.timed).map(x => x.exId))].map(id => [id, timerFor(id)])),
   };
   sess.report = buildReport(sess);
   store.addSession(sess);
@@ -766,6 +776,7 @@ function renderActivitySheet(sh) {
         <label>${t('shoes')}<input type="text" data-actshoes autocomplete="off" value="${esc(v.shoes || '')}" placeholder="${t('shoesPh')}"></label>
         ${shoes ? `<div class="chips shoes">${shoes}</div>` : ''}
         <h3>${t('leftLeg')}</h3>${pick('leftLeg', LEG.map(k => [k, t('leg_' + k)]), v.leftLeg)}
+        <h3>${t('warmedUp')}</h3>${pick('warmup', [['yes', t('wu_yes')], ['no', t('wu_no')]], v.warmup ?? (linked ? 'yes' : null))}
       </div>
       <label>${t('notes')}<textarea class="notes" data-actnotes placeholder="${t('actNotesPh')}">${esc(v.notes || '')}</textarea></label>
       <button class="btn primary big" data-a="act-save">${t('saveShort')}</button>
@@ -784,7 +795,7 @@ function readActivityForm(f) {
   return {
     type, date: f.querySelector('[data-actdate]').value || todayISO(), sec, min: sec ? Math.round(sec / 60) : null, km: km || null,
     rpe, effort: effortBand(rpe) || 'moderate', hr: num('[data-acthr]') || null,
-    runType: run ? on('runType') : null, where: run ? on('where') : null, leftLeg: run ? on('leftLeg') : null,
+    runType: run ? on('runType') : null, where: run ? on('where') : null, leftLeg: run ? on('leftLeg') : null, warmup: run ? on('warmup') : null,
     shoes: run ? (f.querySelector('[data-actshoes]').value.trim() || null) : null,
     notes: f.querySelector('[data-actnotes]').value.trim(), sessionId: f.dataset.sess || null,
   };
@@ -800,6 +811,16 @@ const effortTxt = a => (a.rpe ? `${t('effort')} ${a.rpe}/10` : a.effort ? t('eff
 const actLine = a => [fmtDist(a), fmtTime(actSec(a)), pace(a), effortTxt(a)].filter(Boolean).join(' · ');
 const actExtra = a => [a.runType && t('rt_' + a.runType), a.where && t('wh_' + a.where), a.hr && `${a.hr} bpm`, a.shoes,
   a.leftLeg && `${t('leftLeg')}: ${t('leg_' + a.leftLeg).toLowerCase()}`].filter(Boolean).join(' · ');
+
+// Strength mode, no run warm-up yet today and no run in the last 2 days: likely a run day, so suggest the warm-up first.
+function runNudgeCard() {
+  if (isRunDay(ui.dayId) || store.settings().runNudgeOff === todayISO() || !dayById(RUN_DAY)) return '';
+  if (store.s.sessions.some(x => x.dayId === RUN_DAY && isoOf(x.start) === todayISO())) return '';
+  if (store.activities().some(a => a.type === 'run' && daysSince(actTime(a)) < 2)) return '';
+  return `<div class="card run-nudge"><b>${t('runNudgeTitle')}</b><p class="muted small">${t('runNudgeBody')}</p>
+    <div class="row"><button class="btn ghost small" data-a="set" data-k="runNudgeOff" data-v="${todayISO()}">${t('runNudgeNo')}</button>
+    <button class="btn primary small" data-a="mode" data-v="run">${t('runNudgeGo')}</button></div></div>`;
+}
 
 // Warm-up done today or yesterday without a run logged yet: offer to log it.
 function runPendingCard() {
@@ -1015,7 +1036,12 @@ document.addEventListener('click', async e => {
     case 'back': goBack(); return;
     case 'skip': if (A().phase !== 'work') endRest(); skipExercise(); return;
     case 'skiprest': endRest(); store.setActive(A()); break;
-    case 'rest-add': A().restEnd += (+el.dataset.d) * 1000; A().restTotal = Math.max(A().restTotal + (+el.dataset.d), 1); store.setActive(A()); break;
+    case 'rest-add': {
+      const a = A(); const dd = +el.dataset.d;
+      a.restEnd += dd * 1000; a.restTotal = Math.max(a.restTotal + dd, 1);
+      if (a.rest) { a.rest.adj = (a.rest.adj || 0) + dd; a.rest.adjN = (a.rest.adjN || 0) + 1; }
+      store.setActive(a); break;
+    }
     case 'reps': { const d = draftFor(cur()); const f = el.dataset.side || 'reps'; d[f] = Math.max(0, (d[f] || 0) + (+el.dataset.d)); A().draft = d; store.setActive(A()); break; }
     case 'side-mode': setSideMode(el.dataset.ex, el.dataset.v); delete $sheet.dataset.key; break;
     case 'weight': { const d = draftFor(cur()); const stp = store.settings().weightStep; d.weight = Math.max(0, Math.round(((+d.weight || 0) + (+el.dataset.d) * stp) * 100) / 100); A().draft = d; store.setActive(A()); break; }
@@ -1201,7 +1227,7 @@ setInterval(() => {
     const r = document.querySelector('[data-rest]');
     if (r) { r.textContent = fmtClock(left); r.parentElement.style.setProperty('--p', Math.max(0, left / a.restTotal)); }
     beepCountdown(a, left, 'rest');
-    if (left <= 0) { endRest(Math.min(a.restEnd, Date.now())); store.setActive(a); sound.end(); buzz([200, 100, 200]); render(); }
+    if (left <= 0) { endRest(Math.min(a.restEnd, Date.now()), 'timer'); store.setActive(a); sound.end(); buzz([200, 100, 200]); render(); }
   } else if (a.timer && a.timer.running) {
     const step = cur();
     const left = (a.timer.endAt - Date.now()) / 1000;

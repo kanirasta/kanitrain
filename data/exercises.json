@@ -2483,6 +2483,79 @@
    }
   },
   {
+   "id": "bent_over_db_row",
+   "sourceName": "(log review swap) Remo inclinado con dos mancuernas",
+   "name": {
+    "en": "Bent-over dumbbell row (both arms)",
+    "es": "Remo inclinado con dos mancuernas"
+   },
+   "category": "strength",
+   "region": "upper_pull",
+   "muscles": {
+    "primary": [
+     "lats",
+     "upper_back"
+    ],
+    "secondary": [
+     "biceps",
+     "rear_delts",
+     "lower_back"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "dumbbells"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Hold a dumbbell in each hand, soft knees, hinge at the hips until your torso is about 45 degrees.",
+     "Keep your back flat and let the arms hang.",
+     "Pull both dumbbells toward your hips, elbows close to the body, and squeeze the shoulder blades.",
+     "Lower slowly without standing up between reps."
+    ],
+    "es": [
+     "Una mancuerna en cada mano, rodillas apenas flexionadas, inclinate desde la cadera hasta unos 45 grados.",
+     "Espalda recta y brazos colgando.",
+     "Tirá las dos mancuernas hacia la cadera, codos pegados, y apretá los omóplatos.",
+     "Bajá lento sin enderezarte entre repeticiones."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Flat back, no rounding",
+     "Elbows toward the hips"
+    ],
+    "es": [
+     "Espalda recta, sin redondear",
+     "Codos hacia la cadera"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "qBWf3IMnkps",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=qBWf3IMnkps",
+     "title": "Bent-Over 2-Arm Dumbbell Row",
+     "channel": "",
+     "verified": "2026-12-03"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "2026-12-03: video not visually vetted"
+    ],
+    "authored": "Swap for the under-table row, which Javier could not do (log 2026-12-02). Written by Claude."
+   }
+  },
+  {
    "id": "db_thruster",
    "sourceName": "Sentadilla + press militar",
    "name": {
@@ -4649,6 +4722,14 @@
    },
    "alternatives": [
     {
+     "exerciseId": "bent_over_db_row",
+     "fit": "good",
+     "note": {
+      "en": "No cable. A bent-over row with both dumbbells trains the same back muscles.",
+      "es": "Sin polea. El remo inclinado con dos mancuernas trabaja los mismos músculos."
+     }
+    },
+    {
      "exerciseId": "table_inverted_row",
      "fit": "good",
      "note": {
@@ -5196,7 +5277,8 @@
     ],
     "authored": "Home alternative written by Claude, pending review"
    },
-   "homeAlternative": true
+   "homeAlternative": true,
+   "suggestedWeightKg": 10
   },
   {
    "id": "heel_elevated_goblet_squat",
