@@ -16,6 +16,7 @@ const R = {
     rests: 'Rests', restsN: '{n} rests', restAvg: 'avg {a} vs plan {p}', restCut: '{n} ended early (avg {s} left)', restAdj: '{n} adjusted ({d})', restSkipped: 'skipped', restHolds: 'Hold timers',
     notes: 'My notes', notesHint: '(how it felt, pain, left/right differences, anything to change)',
     sideNote: 'Left/right', painNote: 'Pain or discomfort',
+    sideFeel: 'Left vs right feel', sf_left: 'left weaker', sf_same: 'about the same', sf_right: 'right weaker',
   },
   es: {
     title: 'Informe del entrenamiento', date: 'Fecha', duration: 'Tiempo total', work: 'trabajando', rest: 'descansando', other: 'otros',
@@ -29,6 +30,7 @@ const R = {
     rests: 'Descansos', restsN: '{n} descansos', restAvg: 'promedio {a} vs plan {p}', restCut: '{n} cortados antes (faltaban {s} en promedio)', restAdj: '{n} ajustados ({d})', restSkipped: 'salteado', restHolds: 'Temporizadores de sostén',
     notes: 'Mis notas', notesHint: '(cómo me sentí, dolor, diferencias izq/der, qué cambiar)',
     sideNote: 'Izq/der', painNote: 'Dolor o molestia',
+    sideFeel: 'Sensación izq vs der', sf_left: 'izquierda más débil', sf_same: 'parecidas', sf_right: 'derecha más débil',
   },
 };
 const r = k => (R[getLang()] || R.en)[k];
@@ -165,6 +167,7 @@ export function buildReport(sess) {
   lines.push(`- ${r('sets')}: ${sess.sets.length}/${total} ${r('done')}${total > sess.sets.length ? `, ${total - sess.sets.length} ${r('skippedN')}` : ''}`);
   if (vol) lines.push(`- ${r('volume')}: ${Math.round(vol)} kg`);
   lines.push(`- ${r('rpe')}: ${sess.rpe ?? ''}`);
+  lines.push(`- ${r('sideFeel')}: ${sess.sideFeel ? r('sf_' + sess.sideFeel) : ''}`);
   const acts = (store.s.activities || []).filter(a => { const d = (start - new Date(a.date + 'T12:00')) / 86400000; return d > -0.5 && d <= 2.5; });
   lines.push(`- ${r('before')}: ${acts.length ? acts.map(a => `${t(a.type)} ${a.date}${a.min ? `, ${a.min} min` : ''}${a.km ? `, ${a.km} km` : ''}${a.effort ? `, ${t('effort_' + a.effort).toLowerCase()}` : ''}`).join('; ') : r('none')}`);
 
@@ -271,6 +274,16 @@ export function parseReport(md) {
   return out;
 }
 
+// Set the left/right feel line (adds it after the RPE line in reports made before it existed).
+export const SIDE_FEELS = ['left', 'same', 'right'];
+export function setReportSideFeel(md, v) {
+  const val = v ? r('sf_' + v) : '';
+  const heads = Object.values(R).map(x => x.sideFeel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`^(- (?:${heads.join('|')}):)[^\n]*`, 'm');
+  if (re.test(md)) return md.replace(re, `$1 ${val}`.trimEnd());
+  return md.replace(/(RPE 1-10\)\s*:[^\n]*)/, `$1\n- ${r('sideFeel')}: ${val}`.trimEnd());
+}
+
 // Set the RPE line in an existing report without touching the rest.
 export function setReportRPE(md, rpe) {
   return md.replace(/(RPE 1-10\)\s*:)[^\n]*/, `$1 ${rpe ?? ''}`);
@@ -294,6 +307,7 @@ export function buildJSON(sess) {
     rpe: sess.rpe ?? null,
     notes: sess.notes || '',
     sideNote: sess.sideNote || '',
+    sideFeel: sess.sideFeel || null,
     painNote: sess.painNote || '',
     setsDone: sess.sets.length,
     setsPlanned: sess.totalSteps || sess.sets.length,
@@ -433,6 +447,6 @@ export function sessionFromJSON(j, md) {
   sets.sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const total = j.setsPlanned || sets.length + skipped.length;
   return { id: j.id, dayId: j.dayId, start: j.start, end: j.end, sets, skipped, plan, totalSteps: total, partial: sets.length < total / 2,
-    location: j.location || 'gym', rpe: j.rpe ?? null, notes: j.notes || '', sideNote: j.sideNote || '', painNote: j.painNote || '',
+    location: j.location || 'gym', rpe: j.rpe ?? null, notes: j.notes || '', sideNote: j.sideNote || '', sideFeel: j.sideFeel || null, painNote: j.painNote || '',
     settings: j.settings || null, timers: j.timers || null, events: j.events || [], report: md || '', savedAt: j.end };
 }
