@@ -168,11 +168,6 @@ export function buildReport(sess) {
   const acts = (store.s.activities || []).filter(a => { const d = (start - new Date(a.date + 'T12:00')) / 86400000; return d > -0.5 && d <= 2.5; });
   lines.push(`- ${r('before')}: ${acts.length ? acts.map(a => `${t(a.type)} ${a.date}${a.min ? `, ${a.min} min` : ''}${a.km ? `, ${a.km} km` : ''}${a.effort ? `, ${t('effort_' + a.effort).toLowerCase()}` : ''}`).join('; ') : r('none')}`);
 
-  // Your notes go near the top so they are easy to reach on the phone.
-  lines.push('', `## ${r('notes')}`, r('notesHint'), '');
-  if (sess.notes) lines.push(sess.notes);
-  else lines.push(`- ${r('sideNote')}: `, `- ${r('painNote')}: `, '- ');
-
   // Things worth acting on.
   const tune = [];
   const below = [];
@@ -230,7 +225,29 @@ export function buildReport(sess) {
     if (cmp) lines.push(cmp);
   }
 
-  return lines.join('\n') + '\n';
+  // Your own notes go at the end of the log.
+  return joinReport(lines.join('\n'), sess.notes);
+}
+
+const isNotesHead = l => NOTES_HEADS.some(h => l.trim() === `## ${h}`);
+
+// Split a report into the log and your notes. Works for old reports that kept
+// the notes section near the top, with its hint and empty template lines.
+export function splitReport(md) {
+  const ls = (md || '').split('\n');
+  const a = ls.findIndex(isNotesHead);
+  if (a < 0) return { log: (md || '').trimEnd(), notes: '' };
+  let b = ls.findIndex((l, j) => j > a && /^## /.test(l));
+  if (b < 0) b = ls.length;
+  const notes = parseReport(ls.slice(a, b).join('\n')).notes;
+  const log = [...ls.slice(0, a), ...ls.slice(b)].join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+  return { log, notes };
+}
+
+// Put the log and your notes back together, notes last.
+export function joinReport(log, notes) {
+  const n = (notes || '').trim();
+  return (log || '').trimEnd() + (n ? `\n\n## ${r('notes')}\n\n${n}` : '') + '\n';
 }
 
 // Pull your own words back out of the edited report.

@@ -282,14 +282,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.waitForSelector('.summary');
     assert((await p.textContent('.stats')).includes('/'), 'no sets stat');
   });
-  await test('summary: report is in the notes box, edits and notes save, then back to Today', async () => {
+  await test('summary: notes box starts empty, log sits behind Show log details, notes save at the end', async () => {
+    assert((await p.inputValue('textarea[data-mynotes]')) === '', 'notes box not empty');
+    assert(!(await p.isVisible('textarea[data-sessnote]')), 'log visible before opening details');
+    await tap('details.log-details > summary');
     const txt = await p.inputValue('textarea[data-sessnote]');
-    assert(txt.includes('# Workout report') && txt.includes('## Exercises') && txt.includes('## My notes'), 'no report: ' + txt.slice(0, 80));
-    await p.fill('textarea[data-sessnote]', txt.replace('\n- \n', '\n- Felt good\n'));
+    assert(txt.includes('# Workout report') && txt.includes('## Exercises') && !txt.includes('## My notes'), 'bad log: ' + txt.slice(0, 80));
+    await p.fill('textarea[data-sessnote]', txt.replace('# Workout report', '# Workout report (edited)'));
+    await p.fill('textarea[data-mynotes]', 'Felt good');
     await tap('.start-bar [data-a=sess-save]');
     await p.waitForSelector('.home');
     const s = await p.evaluate(() => window.__app.store.s.sessions);
-    assert(s.length === 1 && s[0].notes === '- Felt good' && s[0].report.includes('- Felt good\n'), 'notes not saved: ' + JSON.stringify(s[0].notes));
+    assert(s.length === 1 && s[0].notes === 'Felt good' && s[0].report.includes('(edited)') && s[0].report.trimEnd().endsWith('## My notes\n\nFelt good'), 'notes not saved at end: ' + JSON.stringify(s[0].report.slice(-60)));
   });
   await test('full workout: Done through every set ends in a summary', async () => {
     await tap('[data-a=days]'); await tap('.day-row[data-day=w1-fri]');
@@ -373,9 +377,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await test('report: Spanish report with notes section', async () => {
     const md = await p.evaluate(async () => { const i = await import('./js/i18n.js'); const m = await import('./js/report.js'); i.setLang('es'); const r = m.buildReport(window.__app.store.s.sessions.at(-1)); i.setLang('en'); return r; });
-    assert(md.includes('# Informe del entrenamiento') && md.includes('## Mis notas') && md.includes('Cuerpo completo'), md.slice(0, 120));
-    const parsed = await p.evaluate(async md => (await import('./js/report.js')).parseReport(md), md.replace('\n- \n', '\n- Rodilla izquierda molesta\n').replace('- Dolor o molestia: ', '- Dolor o molestia: rodilla'));
-    assert(parsed.painNote === 'rodilla' && parsed.notes.includes('Rodilla izquierda molesta'), JSON.stringify(parsed));
+    assert(md.includes('# Informe del entrenamiento') && md.includes('Cuerpo completo'), md.slice(0, 120));
+    const r = await p.evaluate(async md => { const i = await import('./js/i18n.js'); const m = await import('./js/report.js'); i.setLang('es'); const j = m.joinReport(md, 'Rodilla izquierda molesta'); i.setLang('en'); return { j, parsed: m.parseReport(j) }; }, md);
+    assert(r.j.trimEnd().endsWith('## Mis notas\n\nRodilla izquierda molesta') && r.parsed.notes === 'Rodilla izquierda molesta', JSON.stringify(r.parsed));
+  });
+  await test('report: an old report with notes near the top splits into log and notes', async () => {
+    const old = '# Workout report: X\n\n- RPE: 6\n\n## My notes\n(how it felt, pain, left/right differences, anything to change)\n\n- Left/right: left calf weaker\n- Pain or discomfort: \n- Knee ok\n\n## Exercises\n\n**Squat**\n';
+    const r = await p.evaluate(async md => (await import('./js/report.js')).splitReport(md), old);
+    assert(r.notes === '- Left/right: left calf weaker\n- Knee ok' && !r.log.includes('My notes') && r.log.includes('## Exercises') && r.log.includes('RPE: 6'), JSON.stringify(r));
   });
 
   // ---------- GitHub upload ----------
@@ -421,8 +430,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await test('sync: an edited report uploads again over the same file', async () => {
     await tap('[data-a=go][data-to=history]'); await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     assert((await p.textContent('.sync-line')).includes('Uploaded to GitHub'), 'no uploaded status');
-    const txt = await p.inputValue('textarea[data-sessnote]');
-    await p.fill('textarea[data-sessnote]', txt.replace('## My notes', '## My notes\nEdited later'));
+    await p.fill('textarea[data-mynotes]', 'Edited later');
     await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.history');
     await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
     const f = Object.keys(ghFiles).filter(f => f.endsWith('.md') && ghFiles[f].text.includes('Edited later'));

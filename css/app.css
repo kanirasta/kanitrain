@@ -256,6 +256,9 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 /* report and sync */
 .seg.rpe { margin-bottom: 0; }
 .seg.rpe button { padding: 9px 0; font-variant-numeric: tabular-nums; }
+.card.report .my-notes { min-height: 28vh; line-height: 1.4; font-size: 17px; }
+.card.report .log-details { margin-top: 12px; }
+.card.report .log-details > summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--accent, inherit); min-height: 44px; }
 .card.report .report-text { min-height: 60vh; line-height: 1.4; font-size: 16px; }
 .card.report .row { margin-top: 8px; }
 .sync-line { margin: 8px 0 0; }
