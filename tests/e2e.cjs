@@ -61,6 +61,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.route(/youtube(-nocookie)?\.com\/(?!iframe_api)/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<body style="background:#000"></body>' }));
 
   const tap = sel => p.tap(sel);
+  // Save on the summary; a new workout without RPE asks once, then Save again saves.
+  const saveSummary = async () => { await tap('.start-bar [data-a=sess-save]'); if (await exists('.rpe-card.ask')) await tap('.start-bar [data-a=sess-save]'); };
   const exists = async sel => !!(await p.$(sel));
   const sheetOpen = () => exists('#sheet .sheet');
   const active = () => p.evaluate(() => window.__app.store.s.active);
@@ -290,9 +292,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(txt.includes('# Workout report') && txt.includes('## Exercises') && !txt.includes('## My notes'), 'bad log: ' + txt.slice(0, 80));
     await p.fill('textarea[data-sessnote]', txt.replace('# Workout report', '# Workout report (edited)'));
     await p.fill('textarea[data-mynotes]', 'Felt good');
+    await tap('.side-feel [data-v=left]');
+    assert((await p.inputValue('textarea[data-sessnote]')).includes('- Left vs right feel: left weaker'), 'side feel line not in log');
+    assert((await p.inputValue('textarea[data-mynotes]')) === 'Felt good', 'notes lost after side feel tap');
+    await tap('.start-bar [data-a=sess-save]');
+    assert(await exists('.summary .rpe-card.ask') && await exists('.ask-line'), 'Save without RPE did not ask for it');
+    await tap('.rpe [data-v="6"]');
+    assert(!(await exists('.rpe-card.ask')), 'ask stays after picking RPE');
     await tap('.start-bar [data-a=sess-save]');
     await p.waitForSelector('.home');
     const s = await p.evaluate(() => window.__app.store.s.sessions);
+    assert(s[0].rpe === 6 && s[0].sideFeel === 'left' && s[0].report.includes('Effort (RPE 1-10): 6'), 'rpe/side feel: ' + JSON.stringify([s[0].rpe, s[0].sideFeel]));
     assert(s.length === 1 && s[0].notes === 'Felt good' && s[0].report.includes('(edited)') && s[0].report.trimEnd().endsWith('## My notes\n\nFelt good'), 'notes not saved at end: ' + JSON.stringify(s[0].report.slice(-60)));
   });
   await test('full workout: Done through every set ends in a summary', async () => {
@@ -302,13 +312,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(ok, 'never reached summary');
     const s = await p.evaluate(() => window.__app.store.s.sessions.at(-1));
     assert(s.sets.length === s.totalSteps, `${s.sets.length}/${s.totalSteps} sets logged`);
-    await tap('.start-bar [data-a=sess-save]');
+    await saveSummary();
   });
   await test('history: lists workouts and opens a summary', async () => {
     await tap('[data-a=go][data-to=history]');
     assert((await p.$$('.history .day-row')).length === 2, 'expected 2 workouts');
     await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
-    await tap('.start-bar [data-a=sess-save]');
+    await saveSummary();
   });
 
   // ---------- settings ----------
@@ -413,7 +423,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     return r.fulfill({ status: ghFiles[fp] ? 200 : 201, contentType: 'application/json', body: JSON.stringify({ content: { sha } }) });
   });
   await test('sync: a wrong token is reported, the right one connects and uploads past workouts', async () => {
-    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.home');
+    await saveSummary(); await p.waitForSelector('.home');
     await tap('[data-a=go][data-to=settings]');
     await p.fill('[data-synctoken]', 'nope'); await tap('[data-a=sync-save]');
     await p.waitForFunction(() => /rejected/.test(document.querySelector('.sync-test')?.textContent || ''));
@@ -431,7 +441,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=go][data-to=history]'); await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     assert((await p.textContent('.sync-line')).includes('Uploaded to GitHub'), 'no uploaded status');
     await p.fill('textarea[data-mynotes]', 'Edited later');
-    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.history');
+    await saveSummary(); await p.waitForSelector('.history');
     await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
     const f = Object.keys(ghFiles).filter(f => f.endsWith('.md') && ghFiles[f].text.includes('Edited later'));
     assert(f.length === 1, 'edit not uploaded');
@@ -443,7 +453,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const before = Object.keys(ghFiles).length;
     await tap('[data-a=go][data-to=home]'); await tap('[data-a=start]'); await p.waitForSelector('.workout');
     await tap('[data-a=menu]'); await tap('#sheet [data-a=finish]'); await p.waitForSelector('.summary');
-    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.home');
+    await saveSummary(); await p.waitForSelector('.home');
     await sleep(300);
     assert(await p.evaluate(() => window.__app.store.s.sync.queue.length === 1), 'not queued');
     ghDown = false;
@@ -669,7 +679,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const txt = await p.textContent('#sheet');
     assert(txt.includes('Goblet squat, slow tempo') && !txt.includes('Barbell back squat'), 'swap lost after resume');
     await tap('#sheet .close'); await tap('[data-a=menu]'); await tap('#sheet [data-a=finish]'); await p.waitForSelector('.summary');
-    await tap('.start-bar [data-a=sess-save]');
+    await saveSummary();
   });
   await test('every plan exercise has a home path or is flagged', async () => {
     const r = await p.evaluate(async () => {
@@ -772,7 +782,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(await doneUntil(() => exists('.summary'), 220), 'never reached summary');
     const r = await p.evaluate(() => { const s = window.__app.store.s.sessions.at(-1); return [s.extras, s.sets.filter(x => x.exId.startsWith('calf_raise')).length, s.report.includes('Calves (left first)'), s.report.includes('Pogo')]; });
     assert(r[0] === true && r[1] === 3 && r[2] && r[3], 'session: ' + r);
-    await tap('.start-bar [data-a=sess-save]');
+    await saveSummary();
     assert(await exists('.leg-extras .switch:not(.on)'), 'switch did not reset after the workout');
   });
 
@@ -877,7 +887,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(last.dayId === 'run' && last.sets.length === 14, 'session ' + last.dayId + ' ' + last.sets.length);
     const ml = await p.evaluate(async () => { const m = await import('./js/plan.js'); const s = window.__app.store.s.sessions; return Object.values(m.muscleLastTrained()).some(v => v >= new Date(s[s.length - 1].start).getTime()); });
     assert(!ml, 'warm-up counted as training for muscle freshness');
-    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.home');
+    await saveSummary(); await p.waitForSelector('.home');
     assert(await exists('.run-pending [data-a=log-run]'), 'no reminder to log the run on Today');
   });
   await test('run warm-up: logging the run later links it to the warm-up', async () => {
@@ -918,7 +928,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await test('calendar: Full log opens the report and Save returns to the calendar', async () => {
     await tap('.calendar [data-a=open-sess] >> nth=0'); await p.waitForSelector('.summary');
-    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.calendar');
+    await saveSummary(); await p.waitForSelector('.calendar');
   });
   await test('sync: Load history brings in workouts and runs saved from another device, and drops ones deleted there', async () => {
     const remoteSess = { schema: 'kanitrain.session/1', id: 's1700000000000', dayId: 'w2-wed', start: '2026-11-03T21:00:00.000Z', end: '2026-11-03T22:00:00.000Z', rpe: 7, notes: 'From the iPad', setsDone: 1, setsPlanned: 2,
