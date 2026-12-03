@@ -7,12 +7,12 @@ import {
   RUN_DAY, isRunDay, effortBand,
 } from './plan.js';
 import { mountVideo } from './video.js';
-import { buildReport, parseReport, setReportRPE, keepNotes, fmtTime, pace, fmtDist, actSec } from './report.js';
+import { buildReport, parseReport, setReportRPE, splitReport, joinReport, fmtTime, pace, fmtDist, actSec } from './report.js';
 import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-02c';
+export const BUILD = '2026-12-03a';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -677,8 +677,10 @@ function renderSummary() {
     ${skipped > 0 ? `<p class="muted">${t('skipped')}: ${skipped}</p>` : ''}
     ${isRunDay(sess.dayId) ? runLogCard(sess) : ''}
     <section class="card"><h2>${t('rpeTitle')}</h2><p class="muted small">${t('rpeHint')}</p><div class="seg rpe">${rpe}</div></section>
-    <section class="card report"><h2>${t('sessionNotes')}</h2><p class="muted small">${t('reportHint')}</p>
-      <textarea class="notes report-text" data-sessnote="${sess.id}" spellcheck="false">${esc(store.s.sessions.find(s => s.id === sess.id).report || '')}</textarea>
+    ${(() => { const parts = splitReport(store.s.sessions.find(s => s.id === sess.id).report || ''); return `<section class="card report"><h2>${t('myNotes')}</h2>
+      <textarea class="notes my-notes" data-mynotes="${sess.id}" placeholder="${t('myNotesPh')}">${esc(parts.notes)}</textarea>
+      <details class="log-details"${ui.logOpen ? ' open' : ''}><summary>${t('showLog')}</summary><p class="muted small">${t('reportHint')}</p>
+        <textarea class="notes report-text" data-sessnote="${sess.id}" spellcheck="false">${esc(parts.log)}</textarea></details>`; })()}
       <div class="row"><button class="btn ghost small" data-a="sess-share" data-id="${sess.id}">${t('share')}</button>
         <button class="btn ghost small" data-a="sess-regen" data-id="${sess.id}">${t('regen')}</button></div>
       <p class="muted small sync-line">${esc(syncLine(sess))}</p></section>
@@ -706,10 +708,18 @@ function deleteSession(id) {
   ui.dayId = null;
 }
 
+// The full report from the two boxes on the summary: the log, then your notes.
+function boxesReport(sess) {
+  const log = document.querySelector('textarea[data-sessnote]');
+  const mine = document.querySelector('textarea[data-mynotes]');
+  if (!log && !mine) return sess.report || '';
+  const parts = splitReport(sess.report || '');
+  return joinReport(log ? log.value : parts.log, mine ? mine.value : parts.notes);
+}
+
 function saveSession(id) {
   const sess = store.s.sessions.find(x => x.id === id);
-  const box = document.querySelector('textarea[data-sessnote]');
-  const md = box ? box.value : sess.report || '';
+  const md = boxesReport(sess);
   const parsed = parseReport(md);
   store.updateSession(id, { savedAt: new Date().toISOString(), report: md, notes: parsed.notes, sideNote: parsed.sideNote || '', painNote: parsed.painNote || '', rpe: parsed.rpe ?? sess.rpe ?? null });
   if (sync.enabled()) { sync.enqueue(id); sync.flush(); }
@@ -721,8 +731,7 @@ function saveSession(id) {
 
 async function shareReport(id) {
   const sess = store.s.sessions.find(x => x.id === id);
-  const box = document.querySelector('textarea[data-sessnote]');
-  const text = box ? box.value : sess.report || '';
+  const text = boxesReport(sess);
   if (navigator.share) {
     try { await navigator.share({ text, title: t('sessionNotes') }); return; } catch (err) { if (err.name === 'AbortError') return; }
   }
@@ -1042,8 +1051,7 @@ document.addEventListener('click', async e => {
     case 'rpe': {
       const sess = store.s.sessions.find(x => x.id === el.dataset.id);
       const v = +el.dataset.v === sess.rpe ? null : +el.dataset.v;
-      const box = document.querySelector('textarea[data-sessnote]');
-      const md = setReportRPE(box ? box.value : sess.report, v);
+      const md = setReportRPE(boxesReport(sess), v);
       store.updateSession(sess.id, { rpe: v, report: md });
       break;
     }
@@ -1075,8 +1083,8 @@ document.addEventListener('click', async e => {
     case 'sess-regen': {
       const sess = store.s.sessions.find(x => x.id === el.dataset.id);
       if (!confirm(t('regenConfirm'))) return;
-      const box = document.querySelector('textarea[data-sessnote]');
-      store.updateSession(sess.id, { report: keepNotes(box ? box.value : sess.report || '', buildReport(sess)) });
+      const notes = splitReport(boxesReport(sess)).notes;
+      store.updateSession(sess.id, { notes, report: joinReport(splitReport(buildReport(sess)).log, notes) });
       break;
     }
     case 'sync-save': {
@@ -1163,13 +1171,17 @@ function updatePace(f) {
 document.addEventListener('input', e => {
   const el = e.target;
   const af = el.closest && el.closest('.act-form'); if (af) updatePace(af);
-  if (el.dataset && el.dataset.sessnote) store.updateSession(el.dataset.sessnote, { report: el.value });
+  const sid = el.dataset && (el.dataset.sessnote || el.dataset.mynotes);
+  if (sid) { const sess = store.s.sessions.find(x => x.id === sid); if (sess) store.updateSession(sid, { report: boxesReport(sess) }); }
 });
+// Keep the log details open or closed across re-renders.
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.log-details')) ui.logOpen = e.target.open; }, true);
 
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.note) store.setNote(el.dataset.note, el.value.trim());
-  if (el.dataset.sessnote) store.updateSession(el.dataset.sessnote, { report: el.value });
+  const sid = el.dataset.sessnote || el.dataset.mynotes;
+  if (sid) { const sess = store.s.sessions.find(x => x.id === sid); if (sess) store.updateSession(sid, { report: boxesReport(sess) }); }
   if (el.hasAttribute('data-import') && el.files[0]) {
     try { store.importJSON(await el.files[0].text()); setLang(store.settings().lang); showToast(t('importOk')); }
     catch { showToast(t('importBad')); }
