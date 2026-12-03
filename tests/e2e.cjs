@@ -560,6 +560,58 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(!(await exists('.card.gym-hint')), 'load-only swap flagged the gym');
     assert(await exists('.home-ok'), 'no swap summary');
   });
+  await test('report: rest telemetry logs plan, -15/+15 changes, rests ended early or by the timer', async () => {
+    await goHomeDay('up-a');
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    await doneUntil(() => exists('.rest'), 60);
+    await tap('[data-a=rest-add][data-d="15"]'); await tap('[data-a=rest-add][data-d="15"]'); await tap('[data-a=rest-add][data-d="-15"]');
+    await tap('[data-a=skiprest]');
+    await tap('[data-a=done]');
+    for (let i = 0; i < 40 && !(await exists('.rest')); i++) await tap('[data-a=done]');
+    await p.evaluate(() => { window.__app.store.s.active.restEnd = Date.now() + 300; });
+    await p.waitForSelector('.workout:not(.rest)', { timeout: 4000 });
+    await tap('[data-a=menu]'); await tap('#sheet [data-a=finish]'); await p.waitForSelector('.summary');
+    const r = await p.evaluate(async () => {
+      const s = window.__app.store.s.sessions.at(-1); const m = await import('./js/report.js');
+      return { sets: s.sets.filter(x => x.restSec != null), j: m.buildJSON(s), md: s.report };
+    });
+    const adj = r.sets.find(x => x.restAdjustSec);
+    assert(adj && adj.restAdjustSec === 15 && adj.restAdjusts === 3 && adj.restEnd === 'skip' && adj.restTargetSec === adj.restPlannedSec + 15, 'adjusted rest: ' + JSON.stringify(adj));
+    assert(r.sets.some(x => x.restEnd === 'timer'), 'timer-ended rest not logged');
+    const st = r.j.restStats;
+    assert(st.count === r.sets.length && st.skipped >= 1 && st.endedByTimer >= 1 && st.adjusted === 1 && st.adjustments[0] === 15 && st.avgPlannedSec > 0, 'restStats ' + JSON.stringify(st));
+    const js = r.j.exercises.flatMap(e => e.sets).find(x => x.restAdjustSec);
+    assert(js && js.restEnd === 'skip' && js.restPlannedSec === adj.restPlannedSec && js.restTargetSec === adj.restTargetSec, 'JSON set ' + JSON.stringify(js));
+    assert(/- Rests: \d+ rests · avg \d+:\d\d vs plan \d+:\d\d · \d+ ended early/.test(r.md) && r.md.includes('1 adjusted (+15 s)') && / skipped/.test(r.md), 'report rests line');
+    // Round trip through the uploaded JSON keeps the telemetry.
+    const back = await p.evaluate(async () => { const m = await import('./js/report.js'); const s = window.__app.store.s.sessions.at(-1); return m.sessionFromJSON(m.buildJSON(s), s.report).sets.find(x => x.restAdjustSec); });
+    assert(back && back.restEnd === 'skip' && back.restPlannedSec === adj.restPlannedSec, 'round trip ' + JSON.stringify(back));
+    await tap('[data-a=sess-discard]');
+  });
+  await test('log review: goblet squat starts at 10 kg, curls 4 x 12, Upper B rows with two dumbbells', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js');
+      const items = m.allDays().flatMap(d => d.blocks.flatMap(b => b.items.map(i => [d.id, i])));
+      return {
+        curls: items.filter(([, i]) => i.exerciseId === 'db_curl_alt').map(([, i]) => i.reps),
+        upb: m.buildSteps(m.dayById('up-b'), 'home').map(s => s.exId),
+        cable: m.buildSteps(m.dayById('w3-fri'), 'home').some(s => s.exId === 'bent_over_db_row'),
+      };
+    });
+    assert(r.curls.length && r.curls.every(x => x === 12), 'curls ' + r.curls);
+    assert(r.upb.includes('bent_over_db_row') && !r.upb.includes('table_inverted_row'), 'up-b ' + r.upb);
+    assert(r.cable, 'cable row home swap is not the dumbbell row');
+    // Last time 5 kg: the goblet squat still starts at the suggested 10 kg.
+    await p.evaluate(() => window.__app.store.addSession({ id: 'sg', dayId: 'w1-mon', start: new Date(Date.now() - 864e5 * 3).toISOString(), end: new Date(Date.now() - 864e5 * 3 + 6e5).toISOString(),
+      sets: [{ key: 'main:3:b:1', exId: 'goblet_squat_tempo', side: null, setNo: 1, blockId: 'main', reps: 10, weight: 5, at: new Date(Date.now() - 864e5 * 3).toISOString() }], totalSteps: 1, skipped: [], plan: ['main:3:b:1'], events: [] }));
+    await goHomeDay('w1-mon');
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    await p.evaluate(() => { const a = window.__app.store.s.active; const k = a.order.find(k => k.startsWith('main:3:')); a.order = [k, ...a.order.filter(x => x !== k)]; a.pos = 0; window.__app.store.setActive(a); window.__app.render(); });
+    assert((await p.textContent('.wo-name')).includes('Goblet'), 'not on goblet squat');
+    assert((await p.textContent('.stepper.weight .num b')) === '10', 'goblet weight ' + await p.textContent('.stepper.weight .num b'));
+    await tap('[data-a=menu]'); await tap('#sheet [data-a=discard-wo]'); await p.waitForSelector('.home');
+    await p.evaluate(() => window.__app.store.deleteSession('sg'));
+  });
   await test('home: a missing machine flags the day for the gym', async () => {
     await goHomeDay('w1-wed');
     assert(await exists('.card.gym-hint'), 'no gym hint');
@@ -677,18 +729,35 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(!blocks.some(b => b.startsWith('x-')), 'extras shown: ' + blocks);
   });
   await test('extras: switching on adds ankles after the warm-up, pogo before the main block, calves last', async () => {
+    // Full body routines already end with a short calf block, so extras add no second calf block there.
     await tap('.leg-extras .switch');
-    const blocks = await p.$$eval('.plan .block', els => els.map(e => e.querySelector('.ex-row')?.dataset.block));
+    let blocks = await p.$$eval('.plan .block', els => els.map(e => e.querySelector('.ex-row')?.dataset.block));
+    await tap('.leg-extras .switch');
     assert(blocks[1] === 'x-ankles', 'ankles not after warm-up: ' + blocks);
     assert(blocks[blocks.indexOf('main') - 1] === 'x-pogo', 'pogo not before main: ' + blocks);
-    assert(blocks[blocks.length - 1] === 'x-calves', 'calves not last: ' + blocks);
+    assert(blocks[blocks.length - 1] === 'calves' && !blocks.includes('x-calves'), 'full body calves: ' + blocks);
+    assert(!(await exists('.plan .ex-row[data-block=x-ankles]')), 'switch off did not remove extras');
+    // Upper routines have no calf block: extras add the full one last.
+    await goHomeDay('up-a');
     await tap('.leg-extras .switch');
-    assert(!(await exists('.plan .ex-row[data-block=x-calves]')), 'switch off did not remove extras');
+    blocks = await p.$$eval('.plan .block', els => els.map(e => e.querySelector('.ex-row')?.dataset.block));
+    await tap('.leg-extras .switch');
+    assert(blocks[blocks.length - 1] === 'x-calves', 'calves not last: ' + blocks);
+  });
+  await test('calves: every Full body routine ends with a left-first calf block, upper routines do not', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js');
+      return m.allDays().map(d => [d.id, d.focus, d.blocks.at(-1).id, m.buildSteps(d).filter(s => s.blockId === 'calves').map(s => s.side[0].toUpperCase()).join('')]);
+    });
+    for (const [id, focus, last, seq] of r) {
+      if (focus === 'full') assert(last === 'calves' && seq === 'LRL', `${id}: ${last} ${seq}`);
+      else assert(last !== 'calves', `${id} has calves`);
+    }
   });
   await test('extras: calf raises go left first with an extra left set', async () => {
     const seq = await p.evaluate(async () => {
       const m = await import('./js/plan.js');
-      return m.buildSteps(m.dayById('w1-mon', true)).filter(s => s.exId === 'calf_raise_straight_sl').map(s => s.side[0].toUpperCase()).join('');
+      return m.buildSteps(m.dayById('up-a', true)).filter(s => s.exId === 'calf_raise_straight_sl').map(s => s.side[0].toUpperCase()).join('');
     });
     assert(seq === 'LRLRL', 'calf order ' + seq);
   });
@@ -699,10 +768,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(await p.evaluate(() => window.__app.store.s.active.extras === true), 'extras not saved on the workout');
     await p.reload(); await p.waitForSelector('.home');
     await tap('.card.resume [data-a=resume]'); await p.waitForSelector('.workout');
-    assert(await p.evaluate(() => window.__app.store.s.active.order.some(k => k.startsWith('x-calves'))), 'extras lost on resume');
+    assert(await p.evaluate(() => window.__app.store.s.active.order.some(k => k.startsWith('x-ankles'))), 'extras lost on resume');
     assert(await doneUntil(() => exists('.summary'), 220), 'never reached summary');
-    const r = await p.evaluate(() => { const s = window.__app.store.s.sessions.at(-1); return [s.extras, s.sets.filter(x => x.exId.startsWith('calf_raise')).length, s.report.includes('Calves (extra')]; });
-    assert(r[0] === true && r[1] === 10 && r[2], 'session: ' + r);
+    const r = await p.evaluate(() => { const s = window.__app.store.s.sessions.at(-1); return [s.extras, s.sets.filter(x => x.exId.startsWith('calf_raise')).length, s.report.includes('Calves (left first)'), s.report.includes('Pogo')]; });
+    assert(r[0] === true && r[1] === 3 && r[2] && r[3], 'session: ' + r);
     await tap('.start-bar [data-a=sess-save]');
     assert(await exists('.leg-extras .switch:not(.on)'), 'switch did not reset after the workout');
   });
@@ -710,6 +779,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ---------- runs and swims ----------
   const todayIso = () => p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   const acts = () => p.evaluate(() => window.__app.store.s.activities);
+  await test('runs: with no run in 2 days, Today suggests the run warm-up first, and Not today hides it', async () => {
+    await goHomeDay('w1-mon');
+    assert(await exists('.card.run-nudge'), 'no run warm-up nudge');
+    await tap('.run-nudge [data-a=mode][data-v=run]');
+    assert(await exists('.seg.mode button.on[data-v=run]') && !(await exists('.card.run-nudge')), 'nudge did not open the run warm-up');
+    await tap('.seg.mode [data-v=strength]');
+    await tap('.run-nudge [data-k=runNudgeOff]');
+    assert(!(await exists('.card.run-nudge')), 'Not today did not hide it');
+  });
   await test('runs: log a run with time, distance, pace and details, see it in History', async () => {
     await goHomeDay('w1-mon');
     await tap('[data-a=log-act]'); await p.waitForSelector('.act-form');
@@ -718,13 +796,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('.act-rpe [data-v="8"]');
     assert(await p.$eval('[data-actmin]', e => e.value) === '40', 'typed value lost after picking effort');
     await p.fill('[data-acthr]', '152');
-    await tap('.act-runType [data-v=tempo]'); await tap('.act-where [data-v=street]'); await tap('.act-leftLeg [data-v=tight]');
+    await tap('.act-runType [data-v=tempo]'); await tap('.act-where [data-v=street]'); await tap('.act-leftLeg [data-v=tight]'); await tap('.act-warmup [data-v=no]');
     await p.fill('[data-actshoes]', 'Pegasus 40'); await p.fill('[data-actnotes]', 'Windy rambla');
     await tap('[data-a=act-save]'); await sleep(100);
     assert(!(await sheetOpen()), 'sheet still open');
     const a = await acts();
     assert(a.length === 1 && a[0].type === 'run' && a[0].sec === 2400 && a[0].min === 40 && a[0].km === 7.5 && a[0].rpe === 8 && a[0].effort === 'hard'
-      && a[0].hr === 152 && a[0].runType === 'tempo' && a[0].where === 'street' && a[0].leftLeg === 'tight' && a[0].shoes === 'Pegasus 40' && a[0].notes === 'Windy rambla', JSON.stringify(a));
+      && a[0].hr === 152 && a[0].runType === 'tempo' && a[0].where === 'street' && a[0].leftLeg === 'tight' && a[0].shoes === 'Pegasus 40' && a[0].notes === 'Windy rambla' && a[0].warmup === 'no', JSON.stringify(a));
     await tap('[data-a=go][data-to=history]');
     const h = await p.textContent('.history');
     assert(h.includes('7.5 km') && h.includes('5:20 /km'), 'run not in history: ' + h);

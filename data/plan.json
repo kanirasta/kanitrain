@@ -153,13 +153,41 @@
             {
               "exerciseId": "db_curl_alt",
               "sets": 4,
-              "reps": 8,
+              "reps": 12,
               "per": "arm",
-              "note": "Per arm assumed",
+              "note": "12 reps per arm (log review 2026-12-03; plan says 8)",
               "sourceText": "Bíceps alternado 4x8"
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_straight_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -174,7 +202,8 @@
         "front_delts": 1.5,
         "triceps": 1.5,
         "adductors": 1.5,
-        "abs": 1.5
+        "abs": 1.5,
+        "calves": 2
       },
       "equipment": [
         "adjustable_bench",
@@ -349,6 +378,34 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_bent_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -362,7 +419,8 @@
         "abs": 4.5,
         "side_delts": 3,
         "obliques": 2.0,
-        "lower_back": 2.0
+        "lower_back": 2.0,
+        "calves": 2
       },
       "equipment": [
         "box",
@@ -498,6 +556,34 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_straight_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -512,7 +598,8 @@
         "biceps": 1.5,
         "rear_delts": 1.5,
         "side_delts": 1.5,
-        "abs": 1.5
+        "abs": 1.5,
+        "calves": 2
       },
       "equipment": [
         "box/flat_bench/couch_chair",
@@ -645,6 +732,34 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_bent_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -657,7 +772,8 @@
         "biceps": 1.5,
         "upper_back": 1.5,
         "traps": 1.5,
-        "adductors": 1.5
+        "adductors": 1.5,
+        "calves": 2
       },
       "equipment": [
         "cable_machine",
@@ -801,6 +917,34 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_straight_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -814,7 +958,8 @@
         "glute_med": 1.5,
         "lower_back": 1.5,
         "side_delts": 1.5,
-        "upper_back": 1.5
+        "upper_back": 1.5,
+        "calves": 2
       },
       "equipment": [
         "bar_pad",
@@ -958,6 +1103,34 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_bent_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -971,7 +1144,8 @@
         "hamstrings": 3,
         "lower_back": 3,
         "biceps": 1.5,
-        "rear_delts": 1.5
+        "rear_delts": 1.5,
+        "calves": 2
       },
       "equipment": [
         "barbell/dumbbells/none",
@@ -1111,13 +1285,41 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_straight_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
         "glutes": 7.5,
         "quads": 6,
         "hamstrings": 3,
-        "calves": 3.0,
+        "calves": 5.0,
         "adductors": 3.0,
         "abs": 3.0,
         "obliques": 3,
@@ -1263,6 +1465,34 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_bent_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -1278,7 +1508,8 @@
         "hamstrings": 1.5,
         "glute_med": 1.5,
         "front_delts": 1.5,
-        "triceps": 1.5
+        "triceps": 1.5,
+        "calves": 2
       },
       "equipment": [
         "barbell",
@@ -1413,6 +1644,34 @@
             }
           ],
           "note": "PDF gives no order or rest; listed in PDF order. Assumed straight sets."
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "items": [
+            {
+              "exerciseId": "calf_raise_straight_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              },
+              "note": "Extra set on the weaker left calf"
+            }
+          ],
+          "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."
         }
       ],
       "muscleLoad": {
@@ -1424,7 +1683,8 @@
         "hamstrings": 3.0,
         "abs": 1.5,
         "biceps": 1.5,
-        "rear_delts": 1.5
+        "rear_delts": 1.5,
+        "calves": 2
       },
       "equipment": [
         "cable_machine",
@@ -1648,9 +1908,10 @@
               "reps": 4
             },
             {
-              "exerciseId": "table_inverted_row",
+              "exerciseId": "bent_over_db_row",
               "sets": 3,
-              "reps": 8
+              "reps": 8,
+              "note": "Replaces the under-table row (log review 2026-12-03)"
             },
             {
               "exerciseId": "single_arm_db_row",
@@ -1667,7 +1928,7 @@
             {
               "exerciseId": "db_curl_alt",
               "sets": 4,
-              "reps": 8,
+              "reps": 12,
               "per": "arm"
             }
           ]

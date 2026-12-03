@@ -13,6 +13,7 @@ const R = {
     exercises: 'Exercises', target: 'Target', set: 'Set', round: 'Round', left: 'L', right: 'R', reps: 'reps', tgt: 'target',
     time: 'time', restAfter: 'rest', notDoneAll: 'Not done ({n} sets)', noTimer: 'timer not used', plan: 'plan', notDone: 'not done', timer: 'timer', pauses: 'paused',
     lvr: 'Left vs right', maxW: 'max weight', avgT: 'avg time', insteadOf: 'instead of', times: '{n}x',
+    rests: 'Rests', restsN: '{n} rests', restAvg: 'avg {a} vs plan {p}', restCut: '{n} ended early (avg {s} left)', restAdj: '{n} adjusted ({d})', restSkipped: 'skipped', restHolds: 'Hold timers',
     notes: 'My notes', notesHint: '(how it felt, pain, left/right differences, anything to change)',
     sideNote: 'Left/right', painNote: 'Pain or discomfort',
   },
@@ -25,6 +26,7 @@ const R = {
     exercises: 'Ejercicios', target: 'Objetivo', set: 'Serie', round: 'Ronda', left: 'Izq', right: 'Der', reps: 'reps', tgt: 'obj.',
     time: 'tiempo', restAfter: 'descanso', notDoneAll: 'No hecho ({n} series)', noTimer: 'sin temporizador', plan: 'plan', notDone: 'no hecha', timer: 'temporizador', pauses: 'pausas',
     lvr: 'Izquierda vs derecha', maxW: 'peso máx.', avgT: 'tiempo medio', insteadOf: 'en lugar de', times: '{n} vez/veces',
+    rests: 'Descansos', restsN: '{n} descansos', restAvg: 'promedio {a} vs plan {p}', restCut: '{n} cortados antes (faltaban {s} en promedio)', restAdj: '{n} ajustados ({d})', restSkipped: 'salteado', restHolds: 'Temporizadores de sostén',
     notes: 'Mis notas', notesHint: '(cómo me sentí, dolor, diferencias izq/der, qué cambiar)',
     sideNote: 'Izq/der', painNote: 'Dolor o molestia',
   },
@@ -90,7 +92,11 @@ function setLine(e, isCircuit) {
     parts.push(s.weight != null ? `${reps} × ${kg(s.weight)}` : reps);
   }
   if (s.workSec != null) parts.push(`${r('time')} ${clock(s.workSec)}`);
-  if (s.restSec != null) parts.push(`${r('restAfter')} ${clock(s.restSec)}${s.restTargetSec ? ` (${r('plan')} ${clock(s.restTargetSec)})` : ''}`);
+  if (s.restSec != null) {
+    const plan = s.restPlannedSec ?? s.restTargetSec;
+    const adj = s.restAdjustSec ? `, ${s.restAdjustSec > 0 ? '+' : ''}${s.restAdjustSec} s` : '';
+    parts.push(`${r('restAfter')} ${clock(s.restSec)}${plan ? ` (${r('plan')} ${clock(plan)}${adj})` : ''}${s.restEnd === 'skip' ? ` ${r('restSkipped')}` : ''}`);
+  }
   if (s.redone) parts.push(`${r('redone').toLowerCase()} ${s.redone}`);
   return `- ${lbl}: ${parts.join(' · ')}`;
 }
@@ -117,6 +123,25 @@ function previousMax(sess, exId) {
     if (prev.length) return Math.max(0, ...prev.map(s => +s.weight || 0));
   }
   return null;
+}
+
+// Rest telemetry: how rests ended (timer, skipped early), adjustments with -15/+15, and averages vs plan.
+export function restStats(sess) {
+  const rs = sess.sets.filter(s => s.restSec != null);
+  const planOf = s => s.restPlannedSec ?? s.restTargetSec ?? null;
+  const cut = rs.filter(s => s.restEnd === 'skip');
+  const adj = rs.filter(s => s.restAdjustSec);
+  const round = x => (x == null ? null : Math.round(x));
+  return {
+    count: rs.length,
+    endedByTimer: rs.filter(s => s.restEnd === 'timer').length,
+    skipped: cut.length,
+    adjusted: adj.length,
+    adjustments: adj.map(s => s.restAdjustSec),
+    avgSec: round(avg(rs.map(s => s.restSec))),
+    avgPlannedSec: round(avg(rs.map(planOf))),
+    avgLeftSec: round(avg(cut.map(s => Math.max(0, (s.restTargetSec ?? planOf(s) ?? 0) - s.restSec)))),
+  };
 }
 
 export function buildReport(sess) {
@@ -171,6 +196,16 @@ export function buildReport(sess) {
   const redo = sess.sets.filter(s => s.redone);
   if (redo.length) tune.push(`- ${r('redone')}: ${[...new Set(redo.map(s => name(s.exId)))].join('; ')}`);
   if ((sess.events || []).some(e => e.type === 'resume')) tune.push(`- ${r('resumed')}`);
+  const rs = restStats(sess);
+  if (rs.count) {
+    const bits = [r('restsN').replace('{n}', rs.count)];
+    if (rs.avgPlannedSec) bits.push(r('restAvg').replace('{a}', clock(rs.avgSec)).replace('{p}', clock(rs.avgPlannedSec)));
+    if (rs.skipped) bits.push(r('restCut').replace('{n}', rs.skipped).replace('{s}', clock(rs.avgLeftSec)));
+    if (rs.adjusted) bits.push(r('restAdj').replace('{n}', rs.adjusted).replace('{d}', rs.adjustments.map(d => `${d > 0 ? '+' : ''}${d} s`).join(', ')));
+    tune.push(`- ${r('rests')}: ${bits.join(' · ')}`);
+  }
+  const holds = Object.entries(sess.timers || {});
+  if (holds.length) tune.push(`- ${r('restHolds')}: ${holds.map(([id, v]) => `${name(id)} ${v.work}/${v.rest} s`).join('; ')}`);
   if (tune.length) lines.push('', `## ${r('tune')}`, ...tune);
 
   lines.push('', `## ${r('exercises')}`);
@@ -280,12 +315,16 @@ export function buildJSON(sess) {
           ...(e.done ? {
             reps: e.rec.reps ?? null, targetReps: e.rec.target ?? null, weight: e.rec.weight ?? null,
             durationSec: e.rec.durationSec ?? null, timerSec: e.rec.timerSec ?? null, pauses: e.rec.pauses || 0,
-            workSec: e.rec.workSec ?? null, restSec: e.rec.restSec ?? null, restPlannedSec: e.rec.restTargetSec ?? null,
+            workSec: e.rec.workSec ?? null, restSec: e.rec.restSec ?? null,
+            restPlannedSec: e.rec.restPlannedSec ?? e.rec.restTargetSec ?? null, restTargetSec: e.rec.restTargetSec ?? null,
+            restAdjustSec: e.rec.restAdjustSec || 0, restEnd: e.rec.restEnd ?? null,
             redone: e.rec.redone || 0, doneAt: e.rec.at,
           } : {}),
         })),
       };
     }),
+    restStats: restStats(sess),
+    timers: sess.timers || null,
     events: sess.events || [],
   };
 }
@@ -353,7 +392,8 @@ export function buildActivityReport(a) {
     add('shoes', a.shoes);
     add('leg', a.leftLeg ? t('leg_' + a.leftLeg) : '');
   }
-  if (a.sessionId) add('drills', getLang() === 'es' ? 'sí' : 'yes');
+  const wu = a.warmup ?? (a.sessionId ? 'yes' : null);
+  if (wu) add('drills', t('wu_' + wu));
   lines.push('', `## ${ar('notes')}`, '', a.notes || '');
   return lines.join('\n') + '\n';
 }
@@ -367,13 +407,13 @@ export function buildActivityJSON(a) {
     paceSecPerKm: sec && a.km ? Math.round(sec / a.km) : null,
     rpe: a.rpe ?? null, effort: a.effort ?? null, avgHr: a.hr ?? null,
     runType: a.runType ?? null, where: a.where ?? null, shoes: a.shoes ?? null, leftLeg: a.leftLeg ?? null,
-    notes: a.notes || '', warmupSessionId: a.sessionId || null,
+    notes: a.notes || '', warmupSessionId: a.sessionId || null, warmup: a.warmup ?? (a.sessionId ? 'yes' : null),
   };
 }
 export function activityFromJSON(j) {
   return { id: j.id, type: j.type, date: j.date, sec: j.durationSec || null, min: j.durationSec ? Math.round(j.durationSec / 60) : null,
     km: j.distanceKm ?? null, rpe: j.rpe ?? null, effort: j.effort ?? null, hr: j.avgHr ?? null, runType: j.runType ?? null,
-    where: j.where ?? null, shoes: j.shoes ?? null, leftLeg: j.leftLeg ?? null, notes: j.notes || '', sessionId: j.warmupSessionId || null };
+    where: j.where ?? null, shoes: j.shoes ?? null, leftLeg: j.leftLeg ?? null, notes: j.notes || '', sessionId: j.warmupSessionId || null, warmup: j.warmup ?? null };
 }
 // activities/2026/2026-11-29-run-123456
 export const activityPath = a => `activities/${a.date.slice(0, 4)}/${a.date}-${a.type}-${String(a.id).slice(-6)}`;
@@ -387,11 +427,12 @@ export function sessionFromJSON(j, md) {
     if (!x.done) { skipped.push({ ...base, target: ex.target?.reps ?? null, durationSec: ex.target?.durationSec ?? null }); continue; }
     sets.push({ ...base, reps: x.reps ?? null, target: x.targetReps ?? null, weight: x.weight ?? null, durationSec: x.durationSec ?? null,
       timerSec: x.timerSec ?? null, pauses: x.pauses || 0, workSec: x.workSec ?? null, restSec: x.restSec ?? null,
-      restTargetSec: x.restPlannedSec ?? null, ...(x.redone ? { redone: x.redone } : {}), at: x.doneAt || j.start });
+      restTargetSec: x.restTargetSec ?? x.restPlannedSec ?? null, restPlannedSec: x.restPlannedSec ?? null,
+      ...(x.restAdjustSec ? { restAdjustSec: x.restAdjustSec } : {}), ...(x.restEnd ? { restEnd: x.restEnd } : {}), ...(x.redone ? { redone: x.redone } : {}), at: x.doneAt || j.start });
   }
   sets.sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const total = j.setsPlanned || sets.length + skipped.length;
   return { id: j.id, dayId: j.dayId, start: j.start, end: j.end, sets, skipped, plan, totalSteps: total, partial: sets.length < total / 2,
     location: j.location || 'gym', rpe: j.rpe ?? null, notes: j.notes || '', sideNote: j.sideNote || '', painNote: j.painNote || '',
-    settings: j.settings || null, events: j.events || [], report: md || '', savedAt: j.end };
+    settings: j.settings || null, timers: j.timers || null, events: j.events || [], report: md || '', savedAt: j.end };
 }
