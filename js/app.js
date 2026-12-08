@@ -7,7 +7,7 @@ import {
   RUN_DAY, isRunDay, effortBand,
 } from './plan.js';
 import { mountVideo } from './video.js';
-import { buildReport, parseReport, setReportRPE, splitReport, joinReport, fmtTime, pace, fmtDist, actSec } from './report.js';
+import { buildReport, parseReport, setReportRPE, setReportSideFeel, SIDE_FEELS, splitReport, joinReport, fmtTime, pace, fmtDist, actSec } from './report.js';
 import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
@@ -686,7 +686,9 @@ function renderSummary() {
     ${incs.length ? `<section class="card"><h2>${t('increases')}</h2><ul class="plain">${incs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
     ${skipped > 0 ? `<p class="muted">${t('skipped')}: ${skipped}</p>` : ''}
     ${isRunDay(sess.dayId) ? runLogCard(sess) : ''}
-    <section class="card"><h2>${t('rpeTitle')}</h2><p class="muted small">${t('rpeHint')}</p><div class="seg rpe">${rpe}</div></section>
+    <section class="card rpe-card${ui.rpeAsk === sess.id && sess.rpe == null ? ' ask' : ''}"><h2>${t('rpeTitle')}</h2><p class="muted small">${t('rpeHint')}</p><div class="seg rpe">${rpe}</div>
+      ${ui.rpeAsk === sess.id && sess.rpe == null ? `<p class="ask-line small">${t('rpeAsk')}</p>` : ''}
+      ${isRunDay(sess.dayId) ? '' : `<h2 class="side-feel-title">${t('sideFeelTitle')}</h2><div class="seg side-feel">${SIDE_FEELS.map(v => `<button class="${sess.sideFeel === v ? 'on' : ''}" data-a="side-feel" data-id="${sess.id}" data-v="${v}">${t('sf_' + v)}</button>`).join('')}</div>`}</section>
     ${(() => { const parts = splitReport(store.s.sessions.find(s => s.id === sess.id).report || ''); return `<section class="card report"><h2>${t('myNotes')}</h2>
       <textarea class="notes my-notes" data-mynotes="${sess.id}" placeholder="${t('myNotesPh')}">${esc(parts.notes)}</textarea>
       <details class="log-details"${ui.logOpen ? ' open' : ''}><summary>${t('showLog')}</summary><p class="muted small">${t('reportHint')}</p>
@@ -731,7 +733,8 @@ function saveSession(id) {
   const sess = store.s.sessions.find(x => x.id === id);
   const md = boxesReport(sess);
   const parsed = parseReport(md);
-  store.updateSession(id, { savedAt: new Date().toISOString(), report: md, notes: parsed.notes, sideNote: parsed.sideNote || '', painNote: parsed.painNote || '', rpe: parsed.rpe ?? sess.rpe ?? null });
+  store.updateSession(id, { savedAt: new Date().toISOString(), report: md, notes: parsed.notes, sideNote: parsed.sideNote || sess.sideNote || '', painNote: parsed.painNote || sess.painNote || '', rpe: parsed.rpe ?? sess.rpe ?? null });
+  ui.rpeAsk = null;
   if (sync.enabled()) { sync.enqueue(id); sync.flush(); }
   ui.screen = ['history', 'calendar'].includes(ui.summaryFrom) ? ui.summaryFrom : 'home';
   window.scrollTo(0, 0);
@@ -1081,7 +1084,23 @@ document.addEventListener('click', async e => {
       store.updateSession(sess.id, { rpe: v, report: md });
       break;
     }
-    case 'sess-save': saveSession(el.dataset.id); return;
+    case 'side-feel': {
+      const sess = store.s.sessions.find(x => x.id === el.dataset.id);
+      const v = el.dataset.v === sess.sideFeel ? null : el.dataset.v;
+      store.updateSession(sess.id, { sideFeel: v, report: setReportSideFeel(boxesReport(sess), v) });
+      break;
+    }
+    case 'sess-save': {
+      // A new workout without effort: ask once, Save again saves anyway.
+      const sess = store.s.sessions.find(x => x.id === el.dataset.id);
+      if (sess && !sess.savedAt && sess.rpe == null && ui.rpeAsk !== sess.id) {
+        store.updateSession(sess.id, { report: boxesReport(sess) });
+        ui.rpeAsk = sess.id; render();
+        document.querySelector('.rpe-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      saveSession(el.dataset.id); return;
+    }
     case 'sess-discard':
       if (!confirm(t('discardSessConfirm'))) return;
       deleteSession(el.dataset.id); ui.screen = 'home'; window.scrollTo(0, 0); render(); showToast(t('discarded')); return;
