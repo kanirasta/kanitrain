@@ -12,10 +12,10 @@ def new_ex(id, en, es, how_en, how_es, cues_en, cues_es, yt, targets, secondary,
             "instructions": {"en": how_en, "es": how_es}, "cues": {"en": cues_en, "es": cues_es},
             "videos": [{"youtubeId": yt[0], "startSec": 0, "source": "found", "url": f"https://www.youtube.com/watch?v={yt[0]}",
                         "title": yt[1], "channel": yt[2], "verified": TODAY}],
-            "review": {"confidence": "high", "flags": ["Video title and channel checked, content not watched"],
+            "review": {"confidence": "high", "flags": ["Video title and still frames checked, not watched in full"],
                        "authored": "Recovery exercise written by Claude, pending review"}}
 
-CALF = ("osYF1clbyMs", "Standing Calf Stretch - Straight and Bent Knee", "Dr. Christy Lee")
+CALF = ("YfjeXeiREic", "Standing Calf Stretch for Plantar Fasciitis", "Sharp HealthCare")
 NEW = [
  new_ex("calf_stretch_straight", "Wall calf stretch, straight knee", "Estiramiento de gemelos en la pared, rodilla estirada",
   ["Hands on a wall, step one foot back.", "Keep the back knee straight and the heel on the floor.", "Lean forward until you feel the upper calf stretch, and hold."],
@@ -39,12 +39,12 @@ NEW = [
   ["Lie on your back, knees bent. Cross the ankle of the side you stretch over the other knee.", "Hold behind the thigh of the bottom leg.", "Pull it toward your chest until you feel the outer hip and glute, and hold."],
   ["Boca arriba, rodillas flexionadas. Cruzá el tobillo del lado que estirás sobre la otra rodilla.", "Agarrá por detrás el muslo de la pierna de abajo.", "Acercalo al pecho hasta sentir el costado de la cadera y el glúteo, y sostené."],
   ["Ease off if the front of the hip or the knee pinches", "Head and shoulders stay down"], ["Aflojá si pincha el frente de la cadera o la rodilla", "Cabeza y hombros apoyados"],
-  ("wY8Gd58AHl0", "Supine Figure Four Stretch", "Allie Beckmann"), ["hips"], ["glutes", "glute_med"]),
+  ("7psHL_Yn_R0", "How to Do a Lying Figure Four Stretch Correctly | Glutes Exercise Form Guide", "BACK2BASICS"), ["hips"], ["glutes", "glute_med"]),
  new_ex("butterfly_stretch", "Butterfly stretch", "Estiramiento mariposa",
   ["Sit tall with the soles of your feet together and let the knees fall out.", "Hold your ankles.", "Lean forward from the hips with a long back until you feel the inner thighs, and hold."],
   ["Sentado bien derecho, juntá las plantas de los pies y dejá caer las rodillas a los lados.", "Agarrate los tobillos.", "Inclinate desde la cadera con la espalda larga hasta sentir la cara interna de los muslos y sostené."],
   ["Don't push the knees down", "Sit on a folded mat if your back rounds"], ["No empujes las rodillas hacia abajo", "Sentate sobre la colchoneta doblada si se redondea la espalda"],
-  ("DqkNkG72H_k", "Adductor Stretch (Butterfly Stretch)", "Sarpy Chiropractic - Papillion"), ["hips"], ["adductors"], lat="bilateral"),
+  ("Xf8W0Q3MePE", "Sitting Adductor Stretch or Butterfly Stretch", "ReflexClinic"), ["hips"], ["adductors"], lat="bilateral"),
  new_ex("childs_pose", "Child's pose", "Postura del niño",
   ["Kneel, big toes together, knees apart.", "Sit back toward your heels and walk your hands forward.", "Rest your forehead down and breathe slowly into your back."],
   ["De rodillas, dedos gordos juntos y rodillas separadas.", "Llevá la cadera hacia los talones y caminá las manos adelante.", "Apoyá la frente y respirá lento hacia la espalda."],
@@ -59,7 +59,7 @@ NEW = [
   ["Step one foot between your hands and lower the back knee to the mat.", "Lift your chest, hands on the front thigh or overhead.", "Let the hips sink forward and breathe. The side named on screen is the front leg."],
   ["Llevá un pie entre las manos y apoyá la rodilla de atrás.", "Subí el pecho, manos en el muslo de adelante o arriba.", "Dejá que la cadera baje hacia adelante y respirá. El lado que indica la pantalla es la pierna de adelante."],
   ["Front heel stays down", "Fold the mat under the knee"], ["El talón de adelante no se levanta", "Doblá la colchoneta debajo de la rodilla"],
-  ("s_NTxDh5W4s", "Low Lunge Pose (Anjaneyasana) - Parker University Yoga", "Parker University"), ["hips"], ["hip_flexors", "quads"]),
+  ("E2x_h98KmXk", "Anjaneyasana - Low Lunge Yoga Pose How to Do - Yoga for Beginners", "Asana at Home Online Yoga"), ["hips"], ["hip_flexors", "quads"]),
  new_ex("sphinx_pose", "Sphinx pose", "Postura de la esfinge",
   ["Lie face down, elbows under your shoulders, forearms flat.", "Press the forearms down and lift your chest.", "Keep the glutes relaxed and breathe into your belly."],
   ["Boca abajo, codos bajo los hombros y antebrazos apoyados.", "Empujá con los antebrazos y subí el pecho.", "Glúteos relajados, respirá hacia el abdomen."],
