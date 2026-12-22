@@ -43,14 +43,15 @@ function withExtras(day) {
 }
 // The coach's routines: one flat pool, no weeks. Old session ids (w1-mon...) still match.
 export function allDays() { return data.plan.routines; }
-// The running warm-up (drills + mini-band activation) lives outside the routine pool.
+// Running warm-ups live outside the routine pool: the full one (drills + mini-band) and the quick standing one.
 export const RUN_DAY = 'run';
-export const runDay = () => data.plan.runWarmup ? { ...data.plan.runWarmup } : null;
-export const isRunDay = d => !!d && (d.id === RUN_DAY || d === RUN_DAY);
+export const RUN_QUICK = 'run-quick';
+export const isRunDay = d => { const id = d && (d.id || d); return id === RUN_DAY || id === RUN_QUICK; };
+const runDay = id => { const d = id === RUN_QUICK ? data.plan.runQuick : data.plan.runWarmup; return d ? { ...d } : null; };
 // extras: add the leg-readiness extras (not for the running warm-up).
 export function dayById(id, extras = false) {
-  const d = id === RUN_DAY ? runDay() : allDays().find(x => x.id === id);
-  return d && extras && id !== RUN_DAY ? withExtras(d) : d;
+  const d = isRunDay(id) ? runDay(id) : allDays().find(x => x.id === id);
+  return d && extras && !isRunDay(id) ? withExtras(d) : d;
 }
 
 export function isWeighted(ex) {
@@ -187,7 +188,7 @@ export function buildSteps(day, location = store.settings().location, modes = nu
         blockId: block.id, blockType: bt, blockName: block.name, itemIdx: ii,
         exId: res.exId, swapFrom: res.swap ? res.swap.from : null, durationSec: tmr ? tmr.work : item.durationSec || null, per: item.per || null,
         timed: !!tmr, timedRest: tmr ? tmr.rest : null, segments: tmr ? ex.segments || 1 : 1,
-        note: item.note || null, weighted: isWeighted(ex),
+        auto: !!block.auto, note: item.note || null, weighted: isWeighted(ex),
       }));
     });
 
@@ -308,7 +309,7 @@ export function muscleLastTrained() {
     for (const m of (ACT_MUSCLES[a.type] || {})[a.effort] || []) if (!last[m] || last[m] < when) last[m] = when;
   }
   for (const sess of store.s.sessions) {
-    if (sess.dayId === RUN_DAY) continue; // light drills before a run don't count as training
+    if (isRunDay(sess.dayId)) continue; // light drills before a run don't count as training
     const when = new Date(sess.start).getTime();
     for (const set of sess.sets) {
       const ex = data.ex[set.exId];
