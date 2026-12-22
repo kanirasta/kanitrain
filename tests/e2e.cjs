@@ -924,9 +924,58 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
 
   // ---------- running warm-up, calendar ----------
+  await test('quick run warm-up: default in Run mode, standing, no equipment, under 5.5 minutes', async () => {
+    await tap('[data-a=go][data-to=home]');
+    await tap('[data-a=mode][data-v=run]');
+    assert(await exists('.seg.run-kind button.on[data-v=run-quick]'), 'quick is not the default');
+    const txt = await p.textContent('.home');
+    for (const w of ['Quick run warm-up', '5 min', 'High-knee march', 'Leg swing', 'Standing glute press', 'Pogo hops']) assert(txt.includes(w), 'missing ' + w);
+    assert(!(await exists('.equip li')), 'equipment listed');
+    const r = await p.evaluate(async () => { const m = await import('./js/plan.js'); const d = m.dayById('run-quick');
+      return { sec: m.buildSteps(d).reduce((a, s) => a + s.durationSec + (s.restAfter || 0), 0), mat: d.blocks[0].items.some(i => m.data.ex[i.exerciseId].equipment.some(g => g.anyOf.includes('mat'))) }; });
+    assert(r.sec <= 330 && !r.mat, JSON.stringify(r));
+  });
+  await test('quick run warm-up: one tap runs it hands-free, pause holds, then offers to log the run', async () => {
+    const running = () => p.evaluate(() => !!window.__app.store.s.active?.timer?.running);
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    assert(await running(), 'first timer did not start');
+    await tap('[data-a=timer-pause]'); await sleep(300);
+    assert(!(await running()), 'pause did not hold');
+    await tap('[data-a=timer-start]');
+    // No taps from here: only the clock moves.
+    for (let i = 0; i < 80 && !(await exists('.summary')); i++) {
+      await p.evaluate(() => { const a = window.__app.store.s.active; if (!a) return; if (a.phase === 'rest') a.restEnd = Date.now(); else if (a.timer) a.timer.endAt = Date.now(); });
+      await sleep(210);
+    }
+    assert(await exists('.summary .run-log [data-a=log-run]'), 'did not reach the summary by itself');
+    const s = await p.evaluate(() => window.__app.store.s.sessions.at(-1));
+    assert(s.dayId === 'run-quick' && s.sets.length === 11 && !s.skipped.length, `${s.dayId} ${s.sets.length}`);
+    const fresh = await p.evaluate(async () => { const m = await import('./js/plan.js'); const st = window.__app.store.s.sessions.at(-1).start; return Object.values(m.muscleLastTrained()).some(v => v >= new Date(st).getTime()); });
+    assert(!fresh, 'counted as training');
+    await saveSummary(); await p.waitForSelector('.home');
+    assert(await exists('.run-pending [data-a=log-run]') && !(await exists('.run-nudge')), 'no reminder to log the run');
+    // Clean up like a real delete, so Load history doesn't bring it back.
+    await p.evaluate(async () => { const { store, sync, render } = window.__app; await sync.flush(); const x = store.s.sessions.at(-1); sync.remove(x); store.deleteSession(x.id); await sync.flush(); render(); });
+  });
+  await test('quick run warm-up: skipping starts the next move by itself, skipped hops go to the wrap-up screen', async () => {
+    const a1 = () => p.evaluate(() => { const a = window.__app.store.s.active; return { key: a.order[a.pos], run: !!a.timer?.running, phase: a.phase }; });
+    await tap('[data-a=mode][data-v=run]'); await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    const first = await a1();
+    await tap('[data-a=skip]');
+    const second = await a1();
+    assert(second.key !== first.key && second.run, 'next move did not start: ' + JSON.stringify(second));
+    for (let i = 0; i < 40 && !(await exists('.wo-name[data-ex=pogo_hops]')); i++) await tap(await exists('[data-a=skiprest]') ? '[data-a=skiprest]' : '[data-a=done]');
+    await tap('[data-a=skip]');
+    assert((await a1()).phase === 'wrap', 'no wrap-up screen');
+    await tap('[data-a=wrap-finish]'); await p.waitForSelector('.summary');
+    const n = await p.evaluate(() => window.__app.store.s.sessions.at(-1).skipped.length);
+    assert(n === 2, 'skipped ' + n);
+    await p.evaluate(() => { const { store, ui, render } = window.__app; store.deleteSession(store.s.sessions.at(-1).id); ui.screen = 'home'; render(); });
+  });
   await test('run warm-up: Run mode shows the drills and the mini-band set', async () => {
     await tap('[data-a=go][data-to=home]');
     await tap('[data-a=mode][data-v=run]');
+    await tap('[data-a=run-kind][data-v=run]');
     const txt = await p.textContent('.home');
     for (const w of ['Running warm-up', 'Knee hug', 'Hamstring sweep', 'Cossack', 'Joint circles', 'Banded glute bridge', 'Banded monster walk', 'Banded lying hamstring curl'])
       assert(txt.includes(w), 'missing ' + w);

@@ -4,7 +4,7 @@ import {
   data, loadData, dayById, buildSteps, estimateMinutes, exerciseIdsOf, exerciseHistory,
   lastValuesFor, muscleLastTrained, recentRunFor, actTime, daysSince, freshness, topMuscles, rankedDays,
   suggestedDay, isLowerUnilateral, lastSessionFor, resolveItem, homeReport, equipmentNeeded, timerFor, sideMode, canAlternate,
-  RUN_DAY, isRunDay, effortBand, isRecovery, poolOf,
+  RUN_DAY, RUN_QUICK, isRunDay, effortBand, isRecovery, poolOf,
 } from './plan.js';
 import { mountVideo } from './video.js';
 import { buildReport, parseReport, setReportRPE, setReportSideFeel, SIDE_FEELS, splitReport, joinReport, fmtTime, pace, fmtDist, actSec } from './report.js';
@@ -12,7 +12,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-22b';
+export const BUILD = '2026-12-22c';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -155,6 +155,8 @@ function renderHome() {
       <button class="${isRun || isRec ? '' : 'on'}" data-a="mode" data-v="strength">${t('modeStrength')}</button>
       <button class="${isRec ? 'on' : ''}" data-a="mode" data-v="recovery">${t('modeRecovery')}</button>
       <button class="${isRun ? 'on' : ''}" data-a="mode" data-v="run">${t('modeRun')}</button></div>`;
+  const runSeg = isRun ? `<div class="seg run-kind">${[[RUN_QUICK, t('runQuick')], [RUN_DAY, t('runFull')]].map(([v, l]) =>
+    `<button class="${day.id === v ? 'on' : ''}" data-a="run-kind" data-v="${v}">${l}</button>`).join('')}</div>` : '';
   const lenSeg = isRun || isRec ? '' : `<div class="seg len">${[['full', t('lenFull')], [30, t('lenMin', { n: 30 })], [15, t('lenMin', { n: 15 })]].map(([v, l]) =>
     `<button class="${pool === v ? 'on' : ''}" data-a="pool" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<main class="home">
@@ -167,7 +169,7 @@ function renderHome() {
       </div>
       ${isRun ? '' : `<button class="btn ghost small" data-a="days">${t('changeDay')}</button>`}
     </header>
-    ${isRun ? `<p class="muted small run-intro">${t('runIntro')}</p>` : ''}
+    ${isRun ? `${runSeg}<p class="muted small run-intro">${t(day.id === RUN_QUICK ? 'runQuickIntro' : 'runIntro')}</p>` : ''}
     ${isShort ? `<p class="muted small run-intro">${t('shortIntro')}</p>` : ''}
     ${isRec ? `<p class="muted small run-intro">${esc(L(day.intro))} ${t('autoIntro')}</p>` : ''}
     ${install}${resume}
@@ -176,7 +178,7 @@ function renderHome() {
       <button class="switch ${ui.extras ? 'on' : ''}" role="switch" aria-checked="${ui.extras}" data-a="extras" aria-label="${t('legExtras')}"><span></span></button></div></section>`}
     <section class="card">${isRec ? '' : `<h2>${t('muscles')}</h2><div class="chips">${muscles}</div>`}
       <button class="btn ghost small log-act" data-a="log-act">+ ${t('logActivity')}</button></section>
-    <section class="card"><h2>${t('equipment')}</h2><ul class="equip">${equip}</ul></section>
+    <section class="card"><h2>${t('equipment')}</h2>${equip ? `<ul class="equip">${equip}</ul>` : `<p class="muted">${t('noEquipment')}</p>`}</section>
     <section class="card plan">${blocks}</section>
     <div class="start-bar"><button class="btn primary big" data-a="start" ${active ? 'disabled' : ''}>${t('start')}</button></div>
   </main>`;
@@ -390,11 +392,13 @@ function unskip(items) {
   ui.sheet = null;
   render();
 }
-// Stretching and yoga: once you start the first hold, the next ones start by themselves so the phone can stay on the floor.
+// Blocks with auto run their timers hands-free. Stretching and yoga: once you start the first hold, the next ones
+// follow by themselves, but after a skip you start the next one. auto 'first' (quick run warm-up): every move starts
+// as soon as it is on screen, the first one and the one after a skip included.
 function autoStart() {
   const a = A(), step = cur();
-  if (!step?.auto || a.phase !== 'work' || a.timer || !Object.keys(a.done).length) return;
-  a.timer = { running: true, endAt: Date.now() + step.durationSec * 1000, remaining: step.durationSec, lastBeep: null, pauses: 0 };
+  if (!step?.auto || a.phase !== 'work' || a.timer || !(step.autoFirst || Object.keys(a.done).length)) return;
+  startTimer(step);
 }
 
 function draftFor(step) {
@@ -423,6 +427,12 @@ function draftFor(step) {
     weight: prev?.weight ?? pick(todaySame) ?? pick(today) ?? (step.weighted ? fromLast : null) ?? null,
   };
   return ui.draft;
+}
+
+function startTimer(step) {
+  const a = A(), tm = a.timer;
+  const remaining = tm ? tm.remaining : step.durationSec;
+  a.timer = { running: true, endAt: Date.now() + remaining * 1000, remaining, lastBeep: null, pauses: tm ? tm.pauses || 0 : 0 };
 }
 
 function completeStep(extra = {}) {
@@ -608,6 +618,7 @@ function renderWorkout() {
     </main>`;
   }
 
+  if (step.autoFirst && !a.timer) { autoStart(); store.setActive(a); }
   const d = draftFor(step);
   const last = step.alt ? lastValuesFor({ ...step, side: 'left' }) : lastValuesFor(step);
   const lastTxt = last ? t('lastTime', { v: `${last.weight ? fmtW(last.weight) + ' × ' : ''}${last.reps ?? (last.durationSec ? last.durationSec + ' s' : '')}` }) : (step.weighted ? t('firstTime') : '');
@@ -890,8 +901,8 @@ const actExtra = a => [a.runType && t('rt_' + a.runType), a.where && t('wh_' + a
 
 // Strength mode, no run warm-up yet today and no run in the last 2 days: likely a run day, so suggest the warm-up first.
 function runNudgeCard() {
-  if (isRunDay(ui.dayId) || isRecovery(ui.dayId) || store.settings().runNudgeOff === todayISO() || !dayById(RUN_DAY)) return '';
-  if (store.s.sessions.some(x => x.dayId === RUN_DAY && isoOf(x.start) === todayISO())) return '';
+  if (isRunDay(ui.dayId) || isRecovery(ui.dayId) || store.settings().runNudgeOff === todayISO() || !dayById(RUN_QUICK)) return '';
+  if (store.s.sessions.some(x => isRunDay(x.dayId) && isoOf(x.start) === todayISO())) return '';
   if (store.activities().some(a => a.type === 'run' && daysSince(actTime(a)) < 2)) return '';
   return `<div class="card run-nudge"><b>${t('runNudgeTitle')}</b><p class="muted small">${t('runNudgeBody')}</p>
     <div class="row"><button class="btn ghost small" data-a="set" data-k="runNudgeOff" data-v="${todayISO()}">${t('runNudgeNo')}</button>
@@ -900,7 +911,7 @@ function runNudgeCard() {
 
 // Warm-up done today or yesterday without a run logged yet: offer to log it.
 function runPendingCard() {
-  const s = [...store.s.sessions].reverse().find(x => x.dayId === RUN_DAY && daysSince(x.start) <= 1);
+  const s = [...store.s.sessions].reverse().find(x => isRunDay(x.dayId) && daysSince(x.start) <= 1);
   if (!s || store.activities().some(a => a.sessionId === s.id || (a.type === 'run' && a.date === isoOf(s.start)))) return '';
   return `<div class="card run-pending"><b>${t('howWasRun')}</b><p class="muted small">${t('warmupDone', { when: rel(s.start).toLowerCase() })}</p>
     <button class="btn primary small" data-a="log-run" data-sess="${s.id}">${t('logRunNow')}</button></div>`;
@@ -922,7 +933,7 @@ function dayIndex() {
   return idx;
 }
 // Colour codes for a day: strength, drills (warm-up without a run that day), run, swim.
-const sessKind = s => (s.dayId === RUN_DAY ? 'drills' : isRecovery(s.dayId) ? 'recovery' : 'strength');
+const sessKind = s => (isRunDay(s.dayId) ? 'drills' : isRecovery(s.dayId) ? 'recovery' : 'strength');
 function kindsOf(e) {
   if (!e) return [];
   const k = new Set();
@@ -993,7 +1004,7 @@ function renderDayDetail(iso, e) {
   e = e || { sessions: [], acts: [] };
   const hm = d => new Date(d).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const sess = e.sessions.map(s => {
-    const d = dayById(s.dayId); const isRun = s.dayId === RUN_DAY;
+    const d = dayById(s.dayId); const isRun = isRunDay(s.dayId);
     const linked = isRun && e.acts.some(a => a.sessionId === s.id || a.type === 'run');
     return `<section class="card cal-item k-${sessKind(s)}">
       <div class="day-head"><b>${esc(d ? dayTitle(d) : s.dayId)}</b><span class="muted">${hm(s.start)}</span></div>
@@ -1131,9 +1142,7 @@ document.addEventListener('click', async e => {
     }
     case 'timer-start': {
       unlockAudio();
-      const step = cur(); const tm = A().timer;
-      const remaining = tm ? tm.remaining : step.durationSec;
-      A().timer = { running: true, endAt: Date.now() + remaining * 1000, remaining, lastBeep: null, pauses: tm ? tm.pauses || 0 : 0 };
+      startTimer(cur());
       store.setActive(A());
       break;
     }
@@ -1256,7 +1265,8 @@ document.addEventListener('click', async e => {
       sync.remove(it); store.deleteActivity(it.id); sync.flush();
       ui.sheet = null; render(); showToast(t('deleted')); return;
     }
-    case 'mode': ui.dayId = el.dataset.v === 'run' ? RUN_DAY : el.dataset.v === 'recovery' ? suggestedDay('recovery').id : null; window.scrollTo(0, 0); break;
+    case 'run-kind': ui.dayId = el.dataset.v; break;
+    case 'mode': ui.dayId = el.dataset.v === 'run' ? RUN_QUICK : el.dataset.v === 'recovery' ? suggestedDay('recovery').id : null; window.scrollTo(0, 0); break;
     case 'pool': ui.dayId = suggestedDay(el.dataset.v === 'full' ? 'full' : +el.dataset.v).id; ui.extras = false; break;
     case 'cal-day': ui.calDay = el.dataset.d; ui.calMonth = el.dataset.d.slice(0, 7); ui.screen = 'calendar'; ui.sheet = null; sync.pull(); break;
     case 'cal-month': {

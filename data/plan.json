@@ -3085,5 +3085,77 @@
         }
       ]
     }
-  ]
+  ],
+  "runQuick": {
+    "id": "run-quick",
+    "kind": "run",
+    "name": {
+      "en": "Quick run warm-up",
+      "es": "Calentamiento rápido para correr"
+    },
+    "muscleLoad": {
+      "glute_med": 2,
+      "glutes": 1.5,
+      "calves": 1.5,
+      "hamstrings": 1,
+      "hip_flexors": 1
+    },
+    "blocks": [
+      {
+        "id": "quick",
+        "type": "straight_sets",
+        "auto": "first",
+        "rest": 5,
+        "name": {
+          "en": "Standing, no equipment",
+          "es": "De pie, sin equipo"
+        },
+        "items": [
+          {
+            "exerciseId": "run_march",
+            "sets": 1,
+            "durationSec": 30
+          },
+          {
+            "exerciseId": "leg_swing_front",
+            "sets": 1,
+            "durationSec": 15,
+            "per": "side"
+          },
+          {
+            "exerciseId": "leg_swing_side",
+            "sets": 1,
+            "durationSec": 15,
+            "per": "side"
+          },
+          {
+            "exerciseId": "glute_wall_press",
+            "sets": 1,
+            "durationSec": 20,
+            "per": "side"
+          },
+          {
+            "exerciseId": "run_hamstring_sweep",
+            "sets": 1,
+            "durationSec": 30
+          },
+          {
+            "exerciseId": "run_psoas_reach",
+            "sets": 1,
+            "durationSec": 30
+          },
+          {
+            "exerciseId": "calf_raise_both",
+            "sets": 1,
+            "durationSec": 30
+          },
+          {
+            "exerciseId": "pogo_hops",
+            "sets": 1,
+            "durationSec": 20
+          }
+        ]
+      }
+    ]
+  }
 }

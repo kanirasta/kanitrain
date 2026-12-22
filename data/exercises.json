@@ -8915,6 +8915,347 @@
     ],
     "authored": "Recovery exercise written by Claude, pending review"
    }
+  },
+  {
+   "id": "run_march",
+   "sourceName": "(quick run warm-up) Marcha con rodillas altas",
+   "name": {
+    "en": "High-knee march",
+    "es": "Marcha con rodillas altas"
+   },
+   "category": "activation",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hip_flexors",
+     "glutes"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "alternating",
+   "instructions": {
+    "en": [
+     "March on the spot and swing your arms as if running.",
+     "Bring each knee up to about hip height.",
+     "Speed up a little in the last 10 seconds."
+    ],
+    "es": [
+     "Marchá en el lugar moviendo los brazos como si corrieras.",
+     "Subí cada rodilla más o menos a la altura de la cadera.",
+     "Acelerá un poco en los últimos 10 segundos."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Stand tall",
+     "Push the floor away with the standing leg"
+    ],
+    "es": [
+     "Cuerpo alto",
+     "Empujá el piso con la pierna de apoyo"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "-aQbL65YHR0",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=-aQbL65YHR0",
+     "title": "How To Do High Knee March | Exercise Demo",
+     "channel": "OriGym",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "Quick run warm-up; video matched by title, not watched"
+    ],
+    "authored": "Written by Claude, pending review"
+   }
+  },
+  {
+   "id": "leg_swing_front",
+   "sourceName": "(quick run warm-up) Balanceo de pierna, adelante y atrás",
+   "name": {
+    "en": "Leg swing, front to back",
+    "es": "Balanceo de pierna, adelante y atrás"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hip_flexors",
+     "hamstrings"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Stand side-on to a wall with one hand on it.",
+     "Swing the leg shown forward and back, relaxed.",
+     "Start small and let the swing grow."
+    ],
+    "es": [
+     "Parate de costado a una pared con una mano apoyada.",
+     "Balanceá la pierna indicada hacia adelante y atrás, suelta.",
+     "Empezá corto y dejá que el recorrido crezca."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Trunk still, only the leg moves",
+     "Stay below any hip pain"
+    ],
+    "es": [
+     "Tronco quieto, solo se mueve la pierna",
+     "Sin llegar al dolor de cadera"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "0XvKtEZ4i38",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=0XvKtEZ4i38",
+     "title": "How To Do A STANDING FRONT TO BACK LEG SWING",
+     "channel": "Live Lean TV Daily Exercises",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "Quick run warm-up; video matched by title, not watched"
+    ],
+    "authored": "Written by Claude, pending review"
+   }
+  },
+  {
+   "id": "leg_swing_side",
+   "sourceName": "(quick run warm-up) Balanceo de pierna, de lado a lado",
+   "name": {
+    "en": "Leg swing, side to side",
+    "es": "Balanceo de pierna, de lado a lado"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "adductors",
+     "glute_med"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Face the wall with both hands on it.",
+     "Swing the leg shown across your body and out to the side.",
+     "Start small and let the swing grow."
+    ],
+    "es": [
+     "Mirá hacia la pared con las dos manos apoyadas.",
+     "Balanceá la pierna indicada cruzando por delante del cuerpo y hacia afuera.",
+     "Empezá corto y dejá que el recorrido crezca."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Hips face the wall",
+     "Stay below any hip pain"
+    ],
+    "es": [
+     "Cadera mirando a la pared",
+     "Sin llegar al dolor de cadera"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "Bc_c-UlILp8",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=Bc_c-UlILp8",
+     "title": "Dynamic Warm Up for Runners: Side Leg Swings",
+     "channel": "Matt Phillips Education",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "Quick run warm-up; video matched by title, not watched"
+    ],
+    "authored": "Written by Claude, pending review"
+   }
+  },
+  {
+   "id": "glute_wall_press",
+   "sourceName": "(quick run warm-up) Empuje de glúteo contra la pared, de pie",
+   "name": {
+    "en": "Standing glute press into wall",
+    "es": "Empuje de glúteo contra la pared, de pie"
+   },
+   "category": "activation",
+   "region": "mobility",
+   "muscles": {
+    "primary": [
+     "glute_med"
+    ],
+    "secondary": [
+     "glutes"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "The side shown is your standing leg. Put your other side next to the wall.",
+     "Lift the knee nearest the wall to hip height, bent 90 degrees.",
+     "Press that knee into the wall and hold. The glute of the standing leg should work hard."
+    ],
+    "es": [
+     "El lado indicado es la pierna de apoyo. Poné el otro lado junto a la pared.",
+     "Subí la rodilla más cercana a la pared a la altura de la cadera, doblada a 90 grados.",
+     "Empujá esa rodilla contra la pared y sostené. Tiene que trabajar fuerte el glúteo de la pierna de apoyo."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Stand on the side shown, press the other knee into the wall",
+     "Stand tall, hips level",
+     "Standing knee soft, pointing forward",
+     "Keep breathing"
+    ],
+    "es": [
+     "Parate sobre el lado indicado, empujá la otra rodilla contra la pared",
+     "Cuerpo alto, cadera nivelada",
+     "Rodilla de apoyo suelta, mirando al frente",
+     "Seguí respirando"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "TS7tLpZhhPA",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=TS7tLpZhhPA",
+     "title": "How to Do a Standing Isometric Hip Abduction with Knee at Wall Exercise",
+     "channel": "Medbridge",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "Quick run warm-up; video matched by title, not watched"
+    ],
+    "authored": "Written by Claude, pending review"
+   }
+  },
+  {
+   "id": "calf_raise_both",
+   "sourceName": "(quick run warm-up) Elevación de talones, dos piernas",
+   "name": {
+    "en": "Calf raise, both legs",
+    "es": "Elevación de talones, dos piernas"
+   },
+   "category": "activation",
+   "region": "mobility",
+   "muscles": {
+    "primary": [
+     "calves"
+    ],
+    "secondary": []
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Stand with your feet hip width, fingertips on the wall if you need them.",
+     "Rise onto your toes, then lower with control."
+    ],
+    "es": [
+     "Parado con los pies al ancho de cadera, dedos en la pared si hace falta.",
+     "Subí en puntas de pie y bajá con control."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Same weight on both legs",
+     "All the way up"
+    ],
+    "es": [
+     "El mismo peso en las dos piernas",
+     "Subí del todo"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "0PhsQvV-ZXg",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=0PhsQvV-ZXg",
+     "title": "Double Leg Calf Raise",
+     "channel": "Ann & Robert H. Lurie Children's Hospital of Chicago",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "medium",
+    "flags": [
+     "Quick run warm-up; video matched by title, not watched"
+    ],
+    "authored": "Written by Claude, pending review"
+   }
   }
  ]
 }
