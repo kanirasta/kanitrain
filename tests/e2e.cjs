@@ -1087,6 +1087,89 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await c.close();
   });
 
+  // ---------- short and recovery sessions ----------
+  await test('short: 30 and 15 minute sessions fit their time, work at home, left calf gets more', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js');
+      return [30, 15].flatMap(n => m.poolDays(n).map(d => { const h = m.homeReport(d); const st = m.buildSteps(d, 'home');
+        return { id: d.id, n, min: m.estimateMinutes(d), gaps: h.missing.length + h.partial.length, known: st.every(s => m.data.ex[s.exId]), calves: st.filter(s => s.exId.startsWith('calf_raise')).map(s => s.side[0]).join('') }; }));
+    });
+    assert(r.length === 6, 'count ' + r.length);
+    for (const x of r) {
+      assert(x.min <= x.n && x.min >= x.n * 0.7, `${x.id} takes ${x.min} min`);
+      assert(!x.gaps && x.known, x.id + ' not doable at home');
+      assert(x.calves === (x.id.endsWith('c') ? '' : 'lrl'), x.id + ' calves ' + x.calves);
+    }
+    console.log('        minutes:', r.map(x => x.id + ':' + x.min).join(' '));
+  });
+  await test('short: length switch on Today, routine list stays in that length, Full comes back', async () => {
+    await p.evaluate(() => { window.__app.ui.dayId = null; window.__app.ui.screen = 'home'; window.__app.render(); });
+    await tap('[data-a=pool][data-v="15"]');
+    assert((await p.textContent('.home h1')).startsWith('15 min') && !(await exists('.leg-extras')), 'no 15 min session');
+    await tap('[data-a=days]');
+    const ids = await p.$$eval('#sheet .day-row', els => els.map(e => e.dataset.day));
+    assert(ids.length === 3 && ids.every(i => i.startsWith('s15-')), 'list ' + ids);
+    await tap('#sheet .close'); await sleep(100);
+    await tap('[data-a=pool][data-v="30"]');
+    assert((await p.textContent('.home h1')).startsWith('30 min'), 'no 30 min session');
+    await tap('[data-a=pool][data-v=full]');
+    assert(/Full body|Upper body/.test(await p.textContent('.home h1')), 'Full did not come back');
+  });
+  await test('short: a run yesterday suggests the upper-body version', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js'); const s = window.__app.store.s; const keep = [s.sessions, s.activities];
+      const d = new Date(Date.now() - 86400000); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      s.sessions = []; s.activities = [{ id: 'r', type: 'run', date: iso, effort: 'hard' }];
+      const out = [m.suggestedDay(30).id, m.suggestedDay(15).id, m.suggestedDay('recovery').id];
+      [s.sessions, s.activities] = keep; return out;
+    });
+    assert(r.join() === 's30-c,s15-c,rec-legs', r.join());
+  });
+  await test('short: a 15 minute session goes round by round to the summary and counts as training', async () => {
+    await tap('[data-a=pool][data-v="15"]'); await tap('[data-a=days]'); await tap('.day-row[data-day=s15-a]');
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    const order = (await active()).order.filter(k => k.startsWith('main:')).slice(0, 4).join();
+    assert(order === 'main:0:b:1,main:1:b:1,main:2:b:1,main:0:b:2', order);
+    assert(await doneUntil(() => exists('.summary'), 60), 'never reached summary');
+    assert(await p.evaluate(async () => { const m = await import('./js/plan.js'); return m.daysSince(m.muscleLastTrained().chest) === 0; }), 'chest not counted');
+    await saveSummary(); await p.waitForSelector('.home');
+  });
+  await test('recovery: three sessions, no strength controls', async () => {
+    await tap('[data-a=mode][data-v=recovery]');
+    assert(await exists('.seg.mode .on[data-v=recovery]') && !(await exists('.seg.loc')) && !(await exists('.seg.len')) && !(await exists('.leg-extras')) && !(await exists('.run-nudge')), 'strength controls shown');
+    await tap('[data-a=days]');
+    assert((await p.$$('#sheet .day-row')).length === 3, 'not 3 sessions');
+    await tap('.day-row[data-day=rec-legs]');
+    const txt = await p.textContent('.home');
+    assert(txt.includes('Lying figure four') && txt.includes('45 s each side'), 'holds not listed per side');
+  });
+  await test('recovery: after the first hold, the next ones start by themselves', async () => {
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    assert(!(await active()).timer, 'first hold started without a tap');
+    await tap('[data-a=timer-start]');
+    await p.evaluate(() => { window.__app.store.s.active.timer.endAt = Date.now() + 300; });
+    await p.waitForSelector('.workout.rest');
+    await p.evaluate(() => { window.__app.store.s.active.restEnd = Date.now() + 300; });
+    await p.waitForSelector('[data-a=timer-pause]');
+    const a = await active();
+    assert(a.pos === 1 && a.timer.running && Object.keys(a.done).length === 1, 'second hold not running');
+    await tap('[data-a=done]'); await tap('[data-a=skiprest]');
+    assert((await active()).timer?.running, 'hold not running after Skip rest');
+  });
+  await test('recovery: ends without asking for effort, own calendar colour, does not count as training', async () => {
+    const before = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
+    assert(await doneUntil(() => exists('.summary'), 60), 'never reached summary');
+    assert(!(await exists('.rpe-card')), 'effort card shown');
+    await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.home');
+    const after = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
+    assert(before === after, 'stretching counted as training');
+    assert(await exists('.wk-strip .today .k-recovery'), 'no recovery dot');
+  });
+  await test('recovery: Spanish texts', async () => {
+    const r = await p.evaluate(async () => { const i = await import('./js/i18n.js'); const k = ['modeRecovery', 'shortIntro', 'autoIntro', 'sortedRecHint']; i.setLang('es'); const o = k.map(x => i.t(x)); i.setLang('en'); return o; });
+    assert(r[0] === 'Recuperación' && r.every(x => x.length > 5), r.join('|'));
+  });
+
   await test('no JavaScript errors during the run', async () => {
     assert(errors.length === 0, errors.join(' | '));
   });

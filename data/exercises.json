@@ -8095,6 +8095,828 @@
    ]
   },
   {
+   "id": "calf_stretch_straight",
+   "sourceName": "(recovery) Estiramiento de gemelos en la pared, rodilla estirada",
+   "name": {
+    "en": "Wall calf stretch, straight knee",
+    "es": "Estiramiento de gemelos en la pared, rodilla estirada"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "calves"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Hands on a wall, step one foot back.",
+     "Keep the back knee straight and the heel on the floor.",
+     "Lean forward until you feel the upper calf stretch, and hold."
+    ],
+    "es": [
+     "Manos en la pared, un pie atrás.",
+     "Rodilla de atrás estirada y talón en el piso.",
+     "Inclinate hacia adelante hasta sentir el estiramiento arriba en el gemelo y sostené."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Back toes point at the wall",
+     "Heel stays down"
+    ],
+    "es": [
+     "La punta del pie de atrás mira a la pared",
+     "El talón no se levanta"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "YfjeXeiREic",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=YfjeXeiREic",
+     "title": "Standing Calf Stretch for Plantar Fasciitis",
+     "channel": "Sharp HealthCare",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "calf_stretch_bent",
+   "sourceName": "(recovery) Estiramiento de sóleo en la pared, rodilla flexionada",
+   "name": {
+    "en": "Wall calf stretch, bent knee",
+    "es": "Estiramiento de sóleo en la pared, rodilla flexionada"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "calves"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Same position at the wall, with the back foot a little closer.",
+     "Bend the back knee and keep the heel on the floor.",
+     "Sink down until you feel the stretch low, near the Achilles, and hold."
+    ],
+    "es": [
+     "Misma posición en la pared, con el pie de atrás un poco más cerca.",
+     "Flexioná la rodilla de atrás con el talón en el piso.",
+     "Bajá hasta sentir el estiramiento abajo, cerca del Aquiles, y sostené."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Knee goes over the toes",
+     "Gentle on the Achilles"
+    ],
+    "es": [
+     "La rodilla va hacia la punta del pie",
+     "Suave con el Aquiles"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "YfjeXeiREic",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=YfjeXeiREic",
+     "title": "Standing Calf Stretch for Plantar Fasciitis",
+     "channel": "Sharp HealthCare",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "hip_flexor_stretch",
+   "sourceName": "(recovery) Estiramiento de flexores de cadera de rodillas",
+   "name": {
+    "en": "Half-kneeling hip flexor stretch",
+    "es": "Estiramiento de flexores de cadera de rodillas"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hip_flexors",
+     "quads"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Kneel on one knee, the other foot in front. The side you stretch is the kneeling side.",
+     "Tuck your pelvis under and squeeze the glute of the kneeling side.",
+     "Shift forward a little until you feel the front of the hip, and hold."
+    ],
+    "es": [
+     "Apoyá una rodilla, el otro pie adelante. El lado que estirás es el de la rodilla apoyada.",
+     "Meté la pelvis y apretá el glúteo del lado apoyado.",
+     "Avanzá apenas hasta sentir el frente de la cadera y sostené."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Small movement, no low-back arch",
+     "Fold the mat under the knee"
+    ],
+    "es": [
+     "Movimiento chico, sin arquear la lumbar",
+     "Doblá la colchoneta debajo de la rodilla"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "byELpFW9TUA",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=byELpFW9TUA",
+     "title": "Half-Kneeling Hip Flexor Stretch | Psoas Mobility & Anterior Hip Relief",
+     "channel": "Dr. Hansen",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "hamstring_stretch_supine",
+   "sourceName": "(recovery) Estiramiento de isquiosurales acostado",
+   "name": {
+    "en": "Lying hamstring stretch",
+    "es": "Estiramiento de isquiosurales acostado"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hamstrings"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Lie on your back and lift one leg. Hold behind the thigh, or loop a towel or belt around the foot.",
+     "Straighten the knee as far as is comfortable.",
+     "Bring the leg toward you until you feel the back of the thigh, and hold."
+    ],
+    "es": [
+     "Acostado boca arriba, levantá una pierna. Agarrala por detrás del muslo o pasá una toalla o cinturón por el pie.",
+     "Estirá la rodilla hasta donde sea cómodo.",
+     "Acercá la pierna hasta sentir la parte de atrás del muslo y sostené."
+    ]
+   },
+   "cues": {
+    "en": [
+     "A soft knee is fine",
+     "Shoulders relaxed on the floor"
+    ],
+    "es": [
+     "La rodilla puede quedar apenas flexionada",
+     "Hombros relajados en el piso"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "iUNc_M2VvIU",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=iUNc_M2VvIU",
+     "title": "Supine Hamstring Stretch",
+     "channel": "Bronwyn Spira",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "figure_four_stretch",
+   "sourceName": "(recovery) Estiramiento en cuatro acostado (glúteo)",
+   "name": {
+    "en": "Lying figure four stretch",
+    "es": "Estiramiento en cuatro acostado (glúteo)"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "glutes",
+     "glute_med"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Lie on your back, knees bent. Cross the ankle of the side you stretch over the other knee.",
+     "Hold behind the thigh of the bottom leg.",
+     "Pull it toward your chest until you feel the outer hip and glute, and hold."
+    ],
+    "es": [
+     "Boca arriba, rodillas flexionadas. Cruzá el tobillo del lado que estirás sobre la otra rodilla.",
+     "Agarrá por detrás el muslo de la pierna de abajo.",
+     "Acercalo al pecho hasta sentir el costado de la cadera y el glúteo, y sostené."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Ease off if the front of the hip or the knee pinches",
+     "Head and shoulders stay down"
+    ],
+    "es": [
+     "Aflojá si pincha el frente de la cadera o la rodilla",
+     "Cabeza y hombros apoyados"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "7psHL_Yn_R0",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=7psHL_Yn_R0",
+     "title": "How to Do a Lying Figure Four Stretch Correctly | Glutes Exercise Form Guide",
+     "channel": "BACK2BASICS",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "butterfly_stretch",
+   "sourceName": "(recovery) Estiramiento mariposa",
+   "name": {
+    "en": "Butterfly stretch",
+    "es": "Estiramiento mariposa"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "adductors"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Sit tall with the soles of your feet together and let the knees fall out.",
+     "Hold your ankles.",
+     "Lean forward from the hips with a long back until you feel the inner thighs, and hold."
+    ],
+    "es": [
+     "Sentado bien derecho, juntá las plantas de los pies y dejá caer las rodillas a los lados.",
+     "Agarrate los tobillos.",
+     "Inclinate desde la cadera con la espalda larga hasta sentir la cara interna de los muslos y sostené."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Don't push the knees down",
+     "Sit on a folded mat if your back rounds"
+    ],
+    "es": [
+     "No empujes las rodillas hacia abajo",
+     "Sentate sobre la colchoneta doblada si se redondea la espalda"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "Xf8W0Q3MePE",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=Xf8W0Q3MePE",
+     "title": "Sitting Adductor Stretch or Butterfly Stretch",
+     "channel": "ReflexClinic",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "childs_pose",
+   "sourceName": "(recovery) Postura del niño",
+   "name": {
+    "en": "Child's pose",
+    "es": "Postura del niño"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "lats",
+     "lower_back"
+    ]
+   },
+   "mobilityTargets": [
+    "lumbar_spine",
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Kneel, big toes together, knees apart.",
+     "Sit back toward your heels and walk your hands forward.",
+     "Rest your forehead down and breathe slowly into your back."
+    ],
+    "es": [
+     "De rodillas, dedos gordos juntos y rodillas separadas.",
+     "Llevá la cadera hacia los talones y caminá las manos adelante.",
+     "Apoyá la frente y respirá lento hacia la espalda."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Long, slow exhales",
+     "Put a pillow under the hips if the knees complain"
+    ],
+    "es": [
+     "Exhalaciones largas y lentas",
+     "Poné una almohada bajo la cadera si molestan las rodillas"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "fzM3uSrr4-g",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=fzM3uSrr4-g",
+     "title": "CHILD'S POSE (Balasana) Yoga Pose Tutorial",
+     "channel": "High Desert Yogi",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "downward_dog",
+   "sourceName": "(recovery) Perro boca abajo",
+   "name": {
+    "en": "Downward-facing dog",
+    "es": "Perro boca abajo"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hamstrings",
+     "calves"
+    ]
+   },
+   "mobilityTargets": [
+    "shoulders",
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "From hands and knees, tuck your toes and lift your hips up and back.",
+     "Push the floor away and make your back long.",
+     "Bend the knees as much as you need. Pedal the heels slowly if the calves are tight."
+    ],
+    "es": [
+     "En cuatro apoyos, apoyá los dedos de los pies y llevá la cadera arriba y atrás.",
+     "Empujá el piso y alargá la espalda.",
+     "Flexioná las rodillas lo que necesites. Pedaleá lento con los talones si los gemelos están tensos."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Long back matters more than straight legs",
+     "Fingers spread"
+    ],
+    "es": [
+     "Importa más la espalda larga que las piernas estiradas",
+     "Dedos de las manos abiertos"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "Y0GDgQqt-bA",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=Y0GDgQqt-bA",
+     "title": "How to do Downward Facing Dog | Yoga for Beginners Pose Tutorial",
+     "channel": "SarahBethYoga",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "low_lunge",
+   "sourceName": "(recovery) Estocada baja",
+   "name": {
+    "en": "Low lunge",
+    "es": "Estocada baja"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hip_flexors",
+     "quads"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Step one foot between your hands and lower the back knee to the mat.",
+     "Lift your chest, hands on the front thigh or overhead.",
+     "Let the hips sink forward and breathe. The side named on screen is the front leg."
+    ],
+    "es": [
+     "Llevá un pie entre las manos y apoyá la rodilla de atrás.",
+     "Subí el pecho, manos en el muslo de adelante o arriba.",
+     "Dejá que la cadera baje hacia adelante y respirá. El lado que indica la pantalla es la pierna de adelante."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Front heel stays down",
+     "Fold the mat under the knee"
+    ],
+    "es": [
+     "El talón de adelante no se levanta",
+     "Doblá la colchoneta debajo de la rodilla"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "E2x_h98KmXk",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=E2x_h98KmXk",
+     "title": "Anjaneyasana - Low Lunge Yoga Pose How to Do - Yoga for Beginners",
+     "channel": "Asana at Home Online Yoga",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "sphinx_pose",
+   "sourceName": "(recovery) Postura de la esfinge",
+   "name": {
+    "en": "Sphinx pose",
+    "es": "Postura de la esfinge"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "abs"
+    ]
+   },
+   "mobilityTargets": [
+    "lumbar_spine",
+    "thoracic_spine"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Lie face down, elbows under your shoulders, forearms flat.",
+     "Press the forearms down and lift your chest.",
+     "Keep the glutes relaxed and breathe into your belly."
+    ],
+    "es": [
+     "Boca abajo, codos bajo los hombros y antebrazos apoyados.",
+     "Empujá con los antebrazos y subí el pecho.",
+     "Glúteos relajados, respirá hacia el abdomen."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Slide the elbows forward if your low back pinches",
+     "Shoulders away from the ears"
+    ],
+    "es": [
+     "Llevá los codos más adelante si pincha la lumbar",
+     "Hombros lejos de las orejas"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "HTYD97mUo8E",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=HTYD97mUo8E",
+     "title": "How To: Sphinx Pose (Salamba Bhujangasana) | Tips & Modifications",
+     "channel": "Black Yogi Nico Marie",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "supine_twist",
+   "sourceName": "(recovery) Torsión acostado",
+   "name": {
+    "en": "Lying spinal twist",
+    "es": "Torsión acostado"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "glutes",
+     "obliques"
+    ]
+   },
+   "mobilityTargets": [
+    "lumbar_spine",
+    "thoracic_spine"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Lie on your back with your arms out to the sides.",
+     "Bend the knee of the side named on screen and let it fall across your body.",
+     "Look the other way and let both shoulders get heavy."
+    ],
+    "es": [
+     "Boca arriba con los brazos abiertos a los lados.",
+     "Flexioná la rodilla del lado que indica la pantalla y dejala caer cruzando el cuerpo.",
+     "Mirá hacia el otro lado y dejá pesados los dos hombros."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Put a pillow under the knee if it hangs",
+     "Relax a little more with each exhale"
+    ],
+    "es": [
+     "Poné una almohada bajo la rodilla si queda en el aire",
+     "Aflojá un poco más en cada exhalación"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "hZduN8rruKM",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=hZduN8rruKM",
+     "title": "How To Supine Spinal Twist | YogaRenew Yoga Poses",
+     "channel": "YogaRenew",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "legs_up_wall",
+   "sourceName": "(recovery) Piernas arriba en la pared",
+   "name": {
+    "en": "Legs up the wall",
+    "es": "Piernas arriba en la pared"
+   },
+   "category": "mobility",
+   "region": "mobility",
+   "muscles": {
+    "primary": [],
+    "secondary": [
+     "hamstrings"
+    ]
+   },
+   "mobilityTargets": [
+    "hips"
+   ],
+   "equipment": [
+    {
+     "anyOf": [
+      "mat"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Sit sideways next to a wall, then lie back as you swing your legs up it.",
+     "Move your hips as close to the wall as is comfortable, knees soft.",
+     "Arms relaxed, eyes closed, slow breathing."
+    ],
+    "es": [
+     "Sentate de costado contra una pared y acostate mientras subís las piernas.",
+     "Acercá la cadera a la pared hasta donde sea cómodo, rodillas flojas.",
+     "Brazos relajados, ojos cerrados, respiración lenta."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Breathe out longer than you breathe in",
+     "Move away from the wall if the hamstrings pull"
+    ],
+    "es": [
+     "Exhalá más largo de lo que inhalás",
+     "Alejate de la pared si tiran los isquios"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "Q8uCrud5ijo",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=Q8uCrud5ijo",
+     "title": "Legs Up The Wall Pose -Viparita Karani",
+     "channel": "flowing yogini",
+     "verified": "2026-12-22"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Recovery exercise written by Claude, pending review"
+   }
+  },
+  {
    "id": "run_march",
    "sourceName": "(quick run warm-up) Marcha con rodillas altas",
    "name": {

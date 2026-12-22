@@ -49,8 +49,8 @@ def it(id, sec, **k): return {'exerciseId': id, 'sets': 1, 'durationSec': sec, *
 QUICK = {
     'id': 'run-quick', 'kind': 'run', 'name': {'en': 'Quick run warm-up', 'es': 'Calentamiento rápido para correr'},
     'muscleLoad': {'glute_med': 2, 'glutes': 1.5, 'calves': 1.5, 'hamstrings': 1, 'hip_flexors': 1},
-    # auto: every move starts its own timer, so one tap on Start runs the whole block.
-    'blocks': [{'id': 'quick', 'type': 'straight_sets', 'auto': True, 'rest': 5,
+    # auto first: every move starts its own timer, the first one included, so one tap on Start runs the whole block.
+    'blocks': [{'id': 'quick', 'type': 'straight_sets', 'auto': 'first', 'rest': 5,
                 'name': {'en': 'Standing, no equipment', 'es': 'De pie, sin equipo'}, 'items': [
         it('run_march', 30), it('leg_swing_front', 15, per='side'), it('leg_swing_side', 15, per='side'),
         it('glute_wall_press', 20, per='side'), it('run_hamstring_sweep', 30), it('run_psoas_reach', 30),
