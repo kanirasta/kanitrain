@@ -12,7 +12,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-22b';
+export const BUILD = '2026-12-22c';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -364,15 +364,42 @@ function endRest(at = Date.now(), how = 'skip') {
   a.rest = null; a.phase = 'work'; a.restEnd = null; a.workAt = at;
 }
 const cur = () => stepMap[A().order[A().pos]];
-// Blocks with auto run their timers hands-free. Stretching and yoga wait for you to start the first hold;
-// auto 'first' (quick run warm-up) starts that one too. Called whenever a step comes up on screen.
+// Skipped exercises (a.skipped holds "block:item") wait at the end of the order and are only offered on the wrap-up screen.
+const itemOf = key => key.split(':').slice(0, 2).join(':');
+const isSkipped = key => !A().done[key] && (A().skipped || []).includes(itemOf(key));
+const skippedItems = () => [...new Set(A().order.filter(isSkipped).map(itemOf))];
+// Move to the next set to do. Returns 'work', 'wrap' (only skipped exercises left) or 'end' (all done).
+function advance() {
+  const a = A();
+  let p = a.order.findIndex((k, i) => i >= a.pos && !a.done[k] && !isSkipped(k));
+  if (p >= 0) { a.pos = p; return 'work'; }
+  p = a.order.findIndex(isSkipped);
+  if (p < 0) { a.pos = a.order.length; return 'end'; }
+  a.pos = p; a.phase = 'wrap'; a.wrapAt = Date.now(); a.restEnd = null; a.rest = null;
+  return 'wrap';
+}
+// Put skipped exercises back in the workout, right at the current position.
+function unskip(items) {
+  const a = A();
+  const back = a.order.filter(k => isSkipped(k) && items.includes(itemOf(k)));
+  const head = a.order.slice(0, a.pos).filter(k => !back.includes(k));
+  a.order = [...head, ...back, ...a.order.slice(a.pos).filter(k => !back.includes(k))];
+  a.pos = head.length;
+  a.skipped = a.skipped.filter(it => !items.includes(it));
+  logEvent('unskip', { exIds: [...new Set(back.map(k => stepMap[k].exId))] });
+  a.phase = 'work'; a.timer = null; ui.draft = null; a.workAt = Date.now();
+  store.setActive(a);
+  ui.sheet = null;
+  render();
+}
+// Blocks with auto run their timers hands-free. Stretching and yoga: once you start the first hold, the next ones
+// follow by themselves, but after a skip you start the next one. auto 'first' (quick run warm-up): every move starts
+// as soon as it is on screen, the first one and the one after a skip included.
 function autoStart() {
   const a = A(), step = cur();
   if (!step?.auto || a.phase !== 'work' || a.timer || !(step.autoFirst || Object.keys(a.done).length)) return;
   startTimer(step);
-  store.setActive(a);
 }
-function nextKeyAfter(pos) { const a = A(); for (let i = pos + 1; i < a.order.length; i++) if (!a.done[a.order[i]]) return a.order[i]; return null; }
 
 function draftFor(step) {
   if (ui.draft && ui.draft.key === step.key) return ui.draft;
@@ -429,14 +456,12 @@ function completeStep(extra = {}) {
   };
   a.timer = null;
   ui.draft = null; a.draft = null;
-  // advance to next not-done step
-  let p = a.pos + 1;
-  while (p < a.order.length && a.done[a.order[p]]) p++;
-  a.pos = p;
-  if (p >= a.order.length) { store.setActive(a); finishWorkout(); return; }
+  const next = advance();
+  if (next === 'end') { store.setActive(a); finishWorkout(); return; }
+  if (next === 'wrap') { store.setActive(a); sound.tap(); render(); return; }
   const rest = step.restAfter || 0;
   if (rest > 0) { a.phase = 'rest'; a.restTotal = rest; a.restEnd = now + rest * 1000; a.rest = { key: step.key, start: now, planned: rest, adj: 0, adjN: 0 }; }
-  else { a.phase = 'work'; a.workAt = now; }
+  else { a.phase = 'work'; a.workAt = now; autoStart(); }
   store.setActive(a);
   sound.tap();
   render();
@@ -444,7 +469,7 @@ function completeStep(extra = {}) {
 
 function goBack() {
   const a = A();
-  if (a.phase === 'rest') { a.phase = 'work'; a.restEnd = null; a.rest = null; }
+  a.phase = 'work'; a.restEnd = null; a.rest = null;
   a.workAt = Date.now();
   // previous step in order that is done
   let p = a.pos - 1;
@@ -463,18 +488,19 @@ function goBack() {
 }
 
 function skipExercise() {
-  // Move this exercise's remaining steps (same block + item) to the end.
+  // Leave out this exercise's remaining sets (same block + item). They wait at the end for the wrap-up screen.
   const a = A();
   const step = cur();
-  const same = k => { const s = stepMap[k]; return s.blockId === step.blockId && s.itemIdx === step.itemIdx; };
+  const item = itemOf(step.key);
   const before = a.order.slice(0, a.pos);
   const rest = a.order.slice(a.pos);
-  const moved = rest.filter(k => same(k) && !a.done[k]);
+  const moved = rest.filter(k => itemOf(k) === item && !a.done[k]);
   const keep = rest.filter(k => !moved.includes(k));
-  if (!keep.some(k => !a.done[k])) { showToast(t('skipHint')); return; }
   a.order = [...before, ...keep, ...moved];
+  a.skipped = [...(a.skipped || []).filter(it => it !== item), item];
   logEvent('skip', { key: step.key, exId: step.exId, sets: moved.length });
-  a.phase = 'work'; a.timer = null; ui.draft = null; a.workAt = Date.now();
+  a.phase = 'work'; advance();
+  a.timer = null; ui.draft = null; a.workAt = Date.now();
   store.setActive(a);
   ui.sheet = null;
   render();
@@ -483,6 +509,7 @@ function skipExercise() {
 function jumpTo(key) {
   const a = A();
   if (a.done[key]) return;
+  if (isSkipped(key)) { if (a.phase === 'rest') endRest(Date.now(), 'jump'); unskip([itemOf(key)]); return; }
   a.order = a.order.filter(k => k !== key);
   a.order.splice(a.pos, 0, key);
   if (a.phase === 'rest') endRest(Date.now(), 'jump');
@@ -496,6 +523,8 @@ function jumpTo(key) {
 function finishWorkout() {
   const a = A();
   if (a.phase === 'rest') endRest(Date.now(), 'finish');
+  // On the wrap-up screen the workout ended when the last set did, not when Finish was tapped.
+  const end = new Date(a.phase === 'wrap' && a.wrapAt ? a.wrapAt : Date.now()).toISOString();
   logEvent('finish');
   // Alternating sets are logged as a left set and a right set, same as one-side-then-the-other.
   const sideKey = (k, side) => k.replace(':alt:', `:${side}:`);
@@ -516,7 +545,7 @@ function finishWorkout() {
   const total = sets.length + skipped.length;
   const st = store.settings();
   const sess = {
-    id: a.id, dayId: a.dayId, start: a.start, end: new Date().toISOString(),
+    id: a.id, dayId: a.dayId, start: a.start, end,
     sets, totalSteps: total, partial: sets.length < total / 2, notes: '',
     location: a.location || 'gym', plan: [...sets.map(x => x.key), ...skipped.map(x => x.key)], skipped, events: a.events || [], rpe: null,
     extras: !!a.extras,
@@ -542,15 +571,32 @@ function renderWorkout() {
   if (!a) { ui.screen = 'home'; return renderHome(); }
   const day = dayById(a.dayId);
   const doneCount = Object.keys(a.done).length;
-  const pct = Math.round(doneCount / a.order.length * 100);
+  const total = a.order.filter(k => !isSkipped(k)).length;
+  const pct = total ? Math.round(doneCount / total * 100) : 0;
   const step = cur();
   const ex = data.ex[step.exId];
   const top = `<header class="wo-top">
       <button class="icon-btn" data-a="menu" aria-label="menu">${ICON.dots}</button>
       <div class="wo-progress"><div class="bar"><i style="width:${pct}%"></i></div>
-        <span class="muted small">${doneCount}/${a.order.length} · <span data-elapsed>${fmtClock((Date.now() - new Date(a.start)) / 1000)}</span></span></div>
+        <span class="muted small">${doneCount}/${total} · <span data-elapsed>${fmtClock(((a.phase === 'wrap' ? a.wrapAt : Date.now()) - new Date(a.start)) / 1000)}</span></span></div>
       <button class="icon-btn" data-a="steps" aria-label="${t('allSteps')}">${ICON.list}</button>
     </header>`;
+
+  if (a.phase === 'wrap') {
+    const rows = skippedItems().map(it => {
+      const left = a.order.filter(k => isSkipped(k) && itemOf(k) === it);
+      const n = left.length;
+      return `<button class="menu-row" data-a="wrap-do" data-item="${it}">${esc(L(data.ex[stepMap[left[0]].exId].name))}<small>${t(n === 1 ? 'wrapSet' : 'wrapSets', { n })}</small></button>`;
+    }).join('');
+    return `<main class="workout wrap">${top}
+      <div class="wo-wrap"><h1>${t('wrapTitle')}</h1>
+        <p class="muted">${t('wrapHint')}</p>
+        <div class="card">${rows}</div>
+        <button class="btn ghost" data-a="wrap-do">${t('wrapDoAll')}</button></div>
+      <footer class="wo-actions"><button class="btn ghost" data-a="back" ${doneCount ? '' : 'disabled'}>${t('back')}</button>
+        <button class="btn primary big" data-a="wrap-finish">${t('finishEarly')}</button></footer>
+    </main>`;
+  }
 
   if (a.phase === 'rest') {
     const left = (a.restEnd - Date.now()) / 1000;
@@ -572,7 +618,7 @@ function renderWorkout() {
     </main>`;
   }
 
-  autoStart();
+  if (step.autoFirst && !a.timer) { autoStart(); store.setActive(a); }
   const d = draftFor(step);
   const last = step.alt ? lastValuesFor({ ...step, side: 'left' }) : lastValuesFor(step);
   const lastTxt = last ? t('lastTime', { v: `${last.weight ? fmtW(last.weight) + ' × ' : ''}${last.reps ?? (last.durationSec ? last.durationSec + ' s' : '')}` }) : (step.weighted ? t('firstTime') : '');
@@ -659,9 +705,11 @@ function renderStepsSheet() {
   let lastBlock = null;
   const rows = a.order.map((k, i) => {
     const s = stepMap[k]; const ex = data.ex[s.exId];
-    const hdr = s.blockId !== lastBlock ? `<h3>${esc(s.blockType === 'warmup' ? t('block_warmup') : L(s.blockName))}</h3>` : '';
-    lastBlock = s.blockId;
-    const st = a.done[k] ? 'done' : i === a.pos ? 'cur' : '';
+    const sk = isSkipped(k);
+    const group = sk ? 'skipped' : s.blockId;
+    const hdr = group !== lastBlock ? `<h3>${esc(sk ? t('skippedToday') : s.blockType === 'warmup' ? t('block_warmup') : L(s.blockName))}</h3>` : '';
+    lastBlock = group;
+    const st = a.done[k] ? 'done' : i === a.pos && a.phase !== 'wrap' ? 'cur' : '';
     const dn = a.done[k];
     const val = dn ? `${dn.weight ? fmtW(dn.weight) + ' × ' : ''}${dn.alt ? `${t('left').charAt(0)} ${dn.repsL} / ${t('right').charAt(0)} ${dn.repsR}` : dn.reps ?? ''}` : targetText(s);
     return `${hdr}<button class="step-row ${st}" data-a="jump" data-key="${k}" ${a.done[k] ? 'disabled' : ''}>
@@ -672,7 +720,7 @@ function renderStepsSheet() {
 
 function renderMenuSheet() {
   return `<h2 class="sheet-title">${esc(dayTitle(dayById(A().dayId)))}</h2>
-    <button class="menu-row" data-a="skip">${t('skipEx')}<small>${t('skipHint')}</small></button>
+    ${A().phase === 'wrap' ? '' : `<button class="menu-row" data-a="skip">${t('skipEx')}<small>${t('skipHint')}</small></button>`}
     <button class="menu-row" data-a="steps">${t('allSteps')}</button>
     <button class="menu-row" data-a="finish">${t('finishEarly')}<small>${t('finishEarlyHint')}</small></button>
     <button class="menu-row danger" data-a="discard-wo">${t('discardWo')}<small>${t('discardWoHint')}</small></button>`;
@@ -1074,7 +1122,9 @@ document.addEventListener('click', async e => {
     case 'done': unlockAudio(); completeStep(); return;
     case 'back': goBack(); return;
     case 'skip': if (A().phase !== 'work') endRest(); skipExercise(); return;
-    case 'skiprest': endRest(); store.setActive(A()); break;
+    case 'wrap-do': unlockAudio(); unskip(el.dataset.item ? [el.dataset.item] : skippedItems()); return;
+    case 'wrap-finish': finishWorkout(); return;
+    case 'skiprest': endRest(); autoStart(); store.setActive(A()); break;
     case 'rest-add': {
       const a = A(); const dd = +el.dataset.d;
       a.restEnd += dd * 1000; a.restTotal = Math.max(a.restTotal + dd, 1);
@@ -1279,13 +1329,13 @@ setInterval(() => {
   if (ui.screen !== 'workout') return;
   const a = A(); if (!a) return;
   const el = document.querySelector('[data-elapsed]');
-  if (el) el.textContent = fmtClock((Date.now() - new Date(a.start)) / 1000);
+  if (el && a.phase !== 'wrap') el.textContent = fmtClock((Date.now() - new Date(a.start)) / 1000);
   if (a.phase === 'rest') {
     const left = (a.restEnd - Date.now()) / 1000;
     const r = document.querySelector('[data-rest]');
     if (r) { r.textContent = fmtClock(left); r.parentElement.style.setProperty('--p', Math.max(0, left / a.restTotal)); }
     beepCountdown(a, left, 'rest');
-    if (left <= 0) { endRest(Math.min(a.restEnd, Date.now()), 'timer'); store.setActive(a); sound.end(); buzz([200, 100, 200]); render(); }
+    if (left <= 0) { endRest(Math.min(a.restEnd, Date.now()), 'timer'); autoStart(); store.setActive(a); sound.end(); buzz([200, 100, 200]); render(); }
   } else if (a.timer && a.timer.running) {
     const step = cur();
     const left = (a.timer.endAt - Date.now()) / 1000;
