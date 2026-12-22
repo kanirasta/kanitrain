@@ -43,14 +43,22 @@ function withExtras(day) {
 }
 // The coach's routines: one flat pool, no weeks. Old session ids (w1-mon...) still match.
 export function allDays() { return data.plan.routines; }
+// Shorter strength sessions (length 30 or 15 minutes) and stretching or yoga (kind 'recovery') are pools of their own.
+const shortDays = len => (data.plan.shortRoutines || []).filter(d => d.length === len);
+const recoveryDays = () => data.plan.recovery || [];
+export const lengthOf = d => (d && d.length) || 'full';
+export const isRecovery = d => !!d && recoveryDays().some(x => x.id === (d.id || d));
+// Pools: 'full', 30, 15 or 'recovery'.
+export function poolDays(pool = 'full') { return pool === 'recovery' ? recoveryDays() : pool === 'full' ? allDays() : shortDays(+pool); }
+export const poolOf = d => (isRecovery(d) ? 'recovery' : lengthOf(d));
 // The running warm-up (drills + mini-band activation) lives outside the routine pool.
 export const RUN_DAY = 'run';
 export const runDay = () => data.plan.runWarmup ? { ...data.plan.runWarmup } : null;
 export const isRunDay = d => !!d && (d.id === RUN_DAY || d === RUN_DAY);
 // extras: add the leg-readiness extras (not for the running warm-up).
 export function dayById(id, extras = false) {
-  const d = id === RUN_DAY ? runDay() : allDays().find(x => x.id === id);
-  return d && extras && id !== RUN_DAY ? withExtras(d) : d;
+  const d = id === RUN_DAY ? runDay() : [...allDays(), ...(data.plan.shortRoutines || []), ...recoveryDays()].find(x => x.id === id);
+  return d && extras && id !== RUN_DAY && poolOf(d) === 'full' ? withExtras(d) : d;
 }
 
 export function isWeighted(ex) {
@@ -187,7 +195,7 @@ export function buildSteps(day, location = store.settings().location, modes = nu
         blockId: block.id, blockType: bt, blockName: block.name, itemIdx: ii,
         exId: res.exId, swapFrom: res.swap ? res.swap.from : null, durationSec: tmr ? tmr.work : item.durationSec || null, per: item.per || null,
         timed: !!tmr, timedRest: tmr ? tmr.rest : null, segments: tmr ? ex.segments || 1 : 1,
-        note: item.note || null, weighted: isWeighted(ex),
+        note: item.note || null, weighted: isWeighted(ex), auto: !!block.auto && !!item.durationSec,
       }));
     });
 
@@ -235,10 +243,14 @@ export function buildSteps(day, location = store.settings().location, modes = nu
 
 export function estimateMinutes(day) {
   let sec = 0;
+  const exact = poolOf(day) !== 'full';
   for (const s of buildSteps(day)) {
+    // Short sessions have to fit their time, so count both sides when one step covers left and right.
+    if (exact && !s.side && !s.durationSec && ['side', 'leg', 'arm'].includes(s.per)) sec += s.reps * 4;
     sec += s.durationSec ? s.durationSec : (s.reps || 10) * 4 + 10;
     sec += s.restAfter || 0;
   }
+  if (exact) return Math.round(sec / 60) || 1;
   return Math.round(sec / 60 / 5) * 5 || 5;
 }
 
@@ -308,7 +320,7 @@ export function muscleLastTrained() {
     for (const m of (ACT_MUSCLES[a.type] || {})[a.effort] || []) if (!last[m] || last[m] < when) last[m] = when;
   }
   for (const sess of store.s.sessions) {
-    if (sess.dayId === RUN_DAY) continue; // light drills before a run don't count as training
+    if (sess.dayId === RUN_DAY || isRecovery(sess.dayId)) continue; // drills before a run and stretching don't count as training
     const when = new Date(sess.start).getTime();
     for (const set of sess.sets) {
       const ex = data.ex[set.exId];
@@ -353,7 +365,15 @@ export function dayScore(day, lastMap = muscleLastTrained()) {
   const gap = since == null ? 1 : Math.min(since, 14) / 14;
   return freshness(day, lastMap) + 0.6 * gap - (recentRunFor(day) ? 0.5 : 0);
 }
-export function rankedDays(lastMap = muscleLastTrained()) {
-  return allDays().map((d, i) => [d, dayScore(d, lastMap), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+export function rankedDays(lastMap = muscleLastTrained(), pool = 'full') {
+  if (pool === 'recovery') return rankedRecovery();
+  return poolDays(pool).map((d, i) => [d, dayScore(d, lastMap), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
 }
-export function suggestedDay() { return rankedDays()[0]; }
+// Recovery: the leg stretch first the day of or after a run, otherwise the one you did longest ago.
+function rankedRecovery() {
+  const ran = (store.s.activities || []).some(a => a.type === 'run' && daysSince(actTime(a)) >= 0 && daysSince(actTime(a)) <= 1);
+  const at = d => { const l = lastSessionFor(d.id); return l ? new Date(l.start).getTime() : 0; };
+  const legs = d => (ran && d.id === 'rec-legs' ? 0 : 1);
+  return [...recoveryDays()].sort((a, b) => legs(a) - legs(b) || at(a) - at(b));
+}
+export function suggestedDay(pool = 'full') { return rankedDays(undefined, pool)[0]; }
