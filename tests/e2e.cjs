@@ -224,7 +224,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(a.pos < pos, 'did not move back');
     await tap('[data-a=done]');
   });
-  await test('workout: Skip moves the exercise to the end', async () => {
+  await test('workout: Skip leaves the exercise out until the end', async () => {
     await doneUntil(() => exists('.stepper.weight'), 80);
     if (await exists('[data-a=skiprest]')) await tap('[data-a=skiprest]');
     const a = await active();
@@ -350,6 +350,64 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.setInputFiles('input[data-import]', backup);
     await sleep(200);
     assert((await p.evaluate(() => window.__app.store.s.sessions.length)) === 2, 'sessions not restored');
+  });
+
+  // ---------- skipped exercises ----------
+  // Starts w1-mon, skips two exercises and does the rest. Returns the skipped items ("block:item").
+  const itemOf = k => k.split(':').slice(0, 2).join(':');
+  async function workoutWithSkips() {
+    await tap('[data-a=go][data-to=home]'); await tap('[data-a=days]'); await tap('.day-row[data-day=w1-mon]');
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    const out = [];
+    for (let i = 0; i < 2; i++) {
+      const a = await active(); out.push(itemOf(a.order[a.pos]));
+      await tap('footer [data-a=skip]');
+    }
+    for (let i = 0; i < 150 && !(await exists('.workout.wrap')); i++) {
+      if (await exists('[data-a=skiprest]')) { await tap('[data-a=skiprest]'); continue; }
+      const a = await active();
+      assert(!out.includes(itemOf(a.order[a.pos])), 'skipped exercise offered again: ' + a.order[a.pos]);
+      await tap('[data-a=done]');
+    }
+    assert(await exists('.workout.wrap'), 'no wrap-up screen');
+    return out;
+  }
+  await test('skip: skipped exercises are not offered again, Finish is the default at the end', async () => {
+    const sk = await workoutWithSkips();
+    assert((await p.$$('.wrap .menu-row[data-a=wrap-do]')).length === 2, 'skipped list');
+    await p.evaluate(() => { window.__app.store.s.active.wrapAt -= 600000; });
+    const wrapAt = (await active()).wrapAt;
+    await tap('footer .primary[data-a=wrap-finish]'); await p.waitForSelector('.summary');
+    const s = await p.evaluate(() => window.__app.store.s.sessions.at(-1));
+    assert(s.skipped.length && s.skipped.every(x => sk.includes(itemOf(x.key))), 'skipped not logged');
+    assert(new Date(s.end).getTime() === wrapAt, 'time on the wrap-up screen counted as workout');
+    await tap('[data-a=sess-discard]'); await p.waitForSelector('.home');
+  });
+  await test('skip: do one skipped exercise at the end, survive a reload, then do the rest', async () => {
+    const sk = await workoutWithSkips();
+    await p.reload(); await p.waitForSelector('.home'); await tap('[data-a=resume]');
+    assert(await exists('.workout.wrap'), 'wrap-up lost after reload');
+    await tap(`[data-a=wrap-do][data-item="${sk[1]}"]`);
+    let a = await active();
+    assert(a.phase === 'work' && itemOf(a.order[a.pos]) === sk[1], 'did not open the picked exercise');
+    await doneUntil(() => exists('.workout.wrap'), 30);
+    assert((await p.$$('.wrap .menu-row[data-a=wrap-do]')).length === 1, 'only one should be left');
+    await tap('.wo-wrap > [data-a=wrap-do]');
+    await doneUntil(() => exists('.summary'), 30);
+    const s = await p.evaluate(() => window.__app.store.s.sessions.at(-1));
+    assert(s.skipped.length === 0 && s.sets.length === s.totalSteps, 'not everything done');
+    await tap('[data-a=sess-discard]'); await p.waitForSelector('.home');
+  });
+  await test('skip: a skipped exercise can be brought back from the All sets list', async () => {
+    await tap('[data-a=days]'); await tap('.day-row[data-day=w1-mon]');
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    const key = await p.evaluate(() => { const a = window.__app.store.s.active; return a.order[a.pos]; });
+    await tap('footer [data-a=skip]'); await tap('[data-a=steps]');
+    assert((await p.textContent('#sheet')).includes('Skipped today'), 'no skipped group');
+    await tap(`[data-a=jump][data-key="${key}"]`);
+    const a = await active();
+    assert(a.order[a.pos] === key && a.skipped.length === 0, 'not brought back');
+    await p.evaluate(() => { window.__app.store.setActive(null); window.__app.ui.screen = 'home'; window.__app.render(); });
   });
 
   // ---------- workout report ----------
@@ -1130,6 +1188,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const after = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
     assert(before === after, 'stretching counted as training');
     assert(await exists('.wk-strip .today .k-recovery'), 'no recovery dot');
+  });
+  await test('recovery: a skipped stretch, with both sides, is left out until the end', async () => {
+    await tap('[data-a=mode][data-v=recovery]'); await tap('[data-a=days]'); await tap('.day-row[data-day=rec-legs]');
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    await tap('[data-a=done]');
+    if (await exists('[data-a=skiprest]')) await tap('[data-a=skiprest]');
+    // Skip while a hold is running: its timer must not carry over to the next stretch.
+    assert((await active()).timer?.running, 'hold not running before the skip');
+    let a = await active(); const item = itemOf(a.order[a.pos]);
+    await tap('footer [data-a=skip]');
+    a = await active();
+    assert(!a.timer && a.phase === 'work' && itemOf(a.order[a.pos]) !== item, 'skip did not move on cleanly');
+    await tap('[data-a=done]');
+    if (await exists('[data-a=skiprest]')) await tap('[data-a=skiprest]');
+    assert((await active()).timer?.running, 'holds stopped chaining after a skip');
+    assert(await doneUntil(() => exists('.workout.wrap'), 60), 'no wrap-up screen');
+    a = await active();
+    assert(!a.timer && (await p.$$('.wrap .menu-row[data-a=wrap-do]')).length === 1, 'wrap-up state');
+    await tap('[data-a=wrap-finish]'); await p.waitForSelector('.summary');
+    const s = await p.evaluate(() => window.__app.store.s.sessions.at(-1));
+    assert(s.skipped.length && s.skipped.every(x => itemOf(x.key) === item) && !(await exists('.rpe-card')), 'skipped stretch not logged');
+    await tap('[data-a=sess-discard]'); await p.waitForSelector('.home');
   });
   await test('recovery: Spanish texts', async () => {
     const r = await p.evaluate(async () => { const i = await import('./js/i18n.js'); const k = ['modeRecovery', 'shortIntro', 'autoIntro', 'sortedRecHint']; i.setLang('es'); const o = k.map(x => i.t(x)); i.setLang('en'); return o; });
