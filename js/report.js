@@ -1,6 +1,6 @@
 // Workout report: a Markdown text you can read and edit, plus a JSON record for later analysis.
 import { t, L, getLang } from './i18n.js';
-import { data, dayById } from './plan.js';
+import { data, dayById, isRecovery, isRunDay } from './plan.js';
 import { store } from './store.js';
 
 const R = {
@@ -299,6 +299,7 @@ export function buildJSON(sess) {
     dayId: sess.dayId,
     routine: dayById(sess.dayId)?.name?.en ?? null,
     legExtras: !!sess.extras,
+    kind: isRunDay(sess.dayId) ? 'warmup' : isRecovery(sess.dayId) ? 'recovery' : 'strength',
     start: sess.start,
     end: sess.end,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

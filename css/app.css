@@ -16,6 +16,7 @@
   --k-run: #16a34a;
   --k-drills: #ea7a0c;
   --k-swim: #0891b2;
+  --k-recovery: #c026a3;
   --radius: 16px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -40,6 +41,7 @@
     --k-run: #4ade80;
     --k-drills: #fb9a3c;
     --k-swim: #38c6e0;
+    --k-recovery: #f07ad6;
   }
 }
 /* touch-action: manipulation turns off double-tap zoom everywhere (easy to hit by accident mid-workout). */
@@ -364,7 +366,7 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 
 .dots { display: flex; gap: 3px; justify-content: center; min-height: 9px; }
 .dots i, .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
-.k-strength { --k: var(--k-strength); } .k-run { --k: var(--k-run); } .k-drills { --k: var(--k-drills); } .k-swim { --k: var(--k-swim); }
+.k-strength { --k: var(--k-strength); } .k-run { --k: var(--k-run); } .k-drills { --k: var(--k-drills); } .k-swim { --k: var(--k-swim); } .k-recovery { --k: var(--k-recovery); }
 .dots i, .legend i { background: var(--k); }
 
 .wk-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 0 14px; }

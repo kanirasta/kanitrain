@@ -2196,5 +2196,894 @@
         ]
       }
     ]
-  }
+  },
+  "shortRoutines": [
+    {
+      "id": "s30-a",
+      "length": 30,
+      "name": {
+        "en": "30 min A: squat, hinge, push, pull",
+        "es": "30 min A: sentadilla, bisagra, empuje, tracción"
+      },
+      "muscleLoad": {
+        "quads": 3,
+        "glutes": 6,
+        "adductors": 1.5,
+        "abs": 3.5,
+        "lats": 3,
+        "upper_back": 4.5,
+        "biceps": 1.5,
+        "rear_delts": 1.5,
+        "hamstrings": 3,
+        "lower_back": 1.5,
+        "chest": 3,
+        "triceps": 3,
+        "front_delts": 1.5,
+        "calves": 2,
+        "hip_flexors": 1.0,
+        "obliques": 1.0
+      },
+      "blocks": [
+        {
+          "id": "prep",
+          "type": "circuit",
+          "name": {
+            "en": "Quick prep",
+            "es": "Preparación rápida"
+          },
+          "restRound": 0,
+          "restEnd": 10,
+          "items": [
+            {
+              "exerciseId": "hip_90_90",
+              "sets": 1,
+              "reps": 8,
+              "per": "side"
+            },
+            {
+              "exerciseId": "scapular_push_up",
+              "sets": 1,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "pair1",
+          "type": "circuit",
+          "name": {
+            "en": "Superset 1",
+            "es": "Superserie 1"
+          },
+          "restRound": 60,
+          "restEnd": 60,
+          "items": [
+            {
+              "exerciseId": "goblet_squat_tempo",
+              "sets": 3,
+              "reps": 10
+            },
+            {
+              "exerciseId": "single_arm_db_row",
+              "sets": 3,
+              "reps": 8,
+              "per": "side",
+              "sides": {
+                "left": {
+                  "sets": 3,
+                  "reps": 8
+                },
+                "right": {
+                  "sets": 3,
+                  "reps": 8
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "pair2",
+          "type": "circuit",
+          "name": {
+            "en": "Superset 2",
+            "es": "Superserie 2"
+          },
+          "restRound": 60,
+          "restEnd": 60,
+          "items": [
+            {
+              "exerciseId": "db_rdl",
+              "sets": 3,
+              "reps": 10
+            },
+            {
+              "exerciseId": "db_floor_press",
+              "sets": 3,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "type": "circuit",
+          "name": {
+            "en": "Finisher",
+            "es": "Cierre"
+          },
+          "restRound": 30,
+          "restEnd": 30,
+          "items": [
+            {
+              "exerciseId": "calf_raise_straight_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              }
+            },
+            {
+              "exerciseId": "dead_bug",
+              "sets": 2,
+              "reps": 8,
+              "per": "side"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s30-b",
+      "length": 30,
+      "name": {
+        "en": "30 min B: single leg and glutes",
+        "es": "30 min B: a una pierna y glúteos"
+      },
+      "muscleLoad": {
+        "quads": 3,
+        "glutes": 6,
+        "adductors": 1.5,
+        "glute_med": 1.5,
+        "front_delts": 4.0,
+        "side_delts": 3,
+        "triceps": 1.5,
+        "abs": 3.5,
+        "hamstrings": 3,
+        "lats": 3,
+        "upper_back": 3,
+        "biceps": 1.5,
+        "rear_delts": 1.5,
+        "lower_back": 1.5,
+        "calves": 2,
+        "obliques": 2
+      },
+      "blocks": [
+        {
+          "id": "prep",
+          "type": "circuit",
+          "name": {
+            "en": "Quick prep",
+            "es": "Preparación rápida"
+          },
+          "restRound": 0,
+          "restEnd": 10,
+          "items": [
+            {
+              "exerciseId": "hip_90_90",
+              "sets": 1,
+              "reps": 8,
+              "per": "side"
+            },
+            {
+              "exerciseId": "wall_slide",
+              "sets": 1,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "pair1",
+          "type": "circuit",
+          "name": {
+            "en": "Superset 1",
+            "es": "Superserie 1"
+          },
+          "restRound": 60,
+          "restEnd": 60,
+          "items": [
+            {
+              "exerciseId": "bulgarian_split_squat",
+              "sets": 3,
+              "reps": 8,
+              "per": "side",
+              "sides": {
+                "left": {
+                  "sets": 3,
+                  "reps": 8
+                },
+                "right": {
+                  "sets": 2,
+                  "reps": 8
+                }
+              }
+            },
+            {
+              "exerciseId": "db_overhead_press",
+              "sets": 3,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "pair2",
+          "type": "circuit",
+          "name": {
+            "en": "Superset 2",
+            "es": "Superserie 2"
+          },
+          "restRound": 60,
+          "restEnd": 60,
+          "items": [
+            {
+              "exerciseId": "db_hip_thrust_couch",
+              "sets": 3,
+              "reps": 12
+            },
+            {
+              "exerciseId": "bent_over_db_row",
+              "sets": 3,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "type": "circuit",
+          "name": {
+            "en": "Finisher",
+            "es": "Cierre"
+          },
+          "restRound": 30,
+          "restEnd": 30,
+          "items": [
+            {
+              "exerciseId": "calf_raise_bent_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              }
+            },
+            {
+              "exerciseId": "plank_shoulder_taps",
+              "sets": 2,
+              "reps": 8,
+              "per": "side"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s30-c",
+      "length": 30,
+      "name": {
+        "en": "30 min C: upper body and core",
+        "es": "30 min C: tren superior y core"
+      },
+      "muscleLoad": {
+        "lats": 6,
+        "biceps": 3.0,
+        "upper_back": 4.5,
+        "chest": 3,
+        "triceps": 4.5,
+        "front_delts": 5.5,
+        "rear_delts": 1.5,
+        "side_delts": 3,
+        "abs": 4.5,
+        "obliques": 3.0,
+        "hip_flexors": 1.0
+      },
+      "blocks": [
+        {
+          "id": "prep",
+          "type": "circuit",
+          "name": {
+            "en": "Quick prep",
+            "es": "Preparación rápida"
+          },
+          "restRound": 0,
+          "restEnd": 10,
+          "items": [
+            {
+              "exerciseId": "thread_the_needle",
+              "sets": 1,
+              "reps": 8,
+              "per": "side"
+            },
+            {
+              "exerciseId": "scapular_push_up",
+              "sets": 1,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "pair1",
+          "type": "circuit",
+          "name": {
+            "en": "Superset 1",
+            "es": "Superserie 1"
+          },
+          "restRound": 60,
+          "restEnd": 60,
+          "items": [
+            {
+              "exerciseId": "pull_up_negative",
+              "sets": 3,
+              "reps": 4
+            },
+            {
+              "exerciseId": "db_floor_press",
+              "sets": 3,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "pair2",
+          "type": "circuit",
+          "name": {
+            "en": "Superset 2",
+            "es": "Superserie 2"
+          },
+          "restRound": 60,
+          "restEnd": 60,
+          "items": [
+            {
+              "exerciseId": "single_arm_db_row",
+              "sets": 3,
+              "reps": 8,
+              "per": "side",
+              "sides": {
+                "left": {
+                  "sets": 3,
+                  "reps": 8
+                },
+                "right": {
+                  "sets": 3,
+                  "reps": 8
+                }
+              }
+            },
+            {
+              "exerciseId": "db_overhead_press",
+              "sets": 3,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "type": "circuit",
+          "name": {
+            "en": "Finisher",
+            "es": "Cierre"
+          },
+          "restRound": 30,
+          "restEnd": 30,
+          "items": [
+            {
+              "exerciseId": "half_kneeling_db_chop",
+              "sets": 2,
+              "reps": 10,
+              "per": "side"
+            },
+            {
+              "exerciseId": "dead_bug",
+              "sets": 2,
+              "reps": 8,
+              "per": "side"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s15-a",
+      "length": 15,
+      "name": {
+        "en": "15 min A: squat, push, pull",
+        "es": "15 min A: sentadilla, empuje, tracción"
+      },
+      "muscleLoad": {
+        "quads": 3,
+        "glutes": 3,
+        "adductors": 1.5,
+        "abs": 1.5,
+        "chest": 3,
+        "triceps": 3,
+        "front_delts": 1.5,
+        "lats": 3,
+        "upper_back": 3,
+        "biceps": 1.5,
+        "rear_delts": 1.5,
+        "lower_back": 1.5,
+        "calves": 2
+      },
+      "blocks": [
+        {
+          "id": "prep",
+          "type": "circuit",
+          "name": {
+            "en": "Quick prep",
+            "es": "Preparación rápida"
+          },
+          "restRound": 0,
+          "restEnd": 10,
+          "items": [
+            {
+              "exerciseId": "hip_90_90",
+              "sets": 1,
+              "reps": 8,
+              "per": "side"
+            }
+          ]
+        },
+        {
+          "id": "main",
+          "type": "circuit",
+          "name": {
+            "en": "Main circuit",
+            "es": "Circuito principal"
+          },
+          "restRound": 45,
+          "restEnd": 45,
+          "items": [
+            {
+              "exerciseId": "goblet_squat_tempo",
+              "sets": 3,
+              "reps": 10
+            },
+            {
+              "exerciseId": "db_floor_press",
+              "sets": 3,
+              "reps": 10
+            },
+            {
+              "exerciseId": "bent_over_db_row",
+              "sets": 3,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "rest": 15,
+          "items": [
+            {
+              "exerciseId": "calf_raise_straight_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s15-b",
+      "length": 15,
+      "name": {
+        "en": "15 min B: hinge, press, pull-up",
+        "es": "15 min B: bisagra, press, dominada"
+      },
+      "muscleLoad": {
+        "hamstrings": 3,
+        "glutes": 3,
+        "lower_back": 1.5,
+        "upper_back": 3.0,
+        "front_delts": 3,
+        "side_delts": 3,
+        "triceps": 1.5,
+        "abs": 1.5,
+        "lats": 3,
+        "biceps": 1.5,
+        "calves": 2
+      },
+      "blocks": [
+        {
+          "id": "prep",
+          "type": "circuit",
+          "name": {
+            "en": "Quick prep",
+            "es": "Preparación rápida"
+          },
+          "restRound": 0,
+          "restEnd": 10,
+          "items": [
+            {
+              "exerciseId": "rock_back_quadruped",
+              "sets": 1,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "main",
+          "type": "circuit",
+          "name": {
+            "en": "Main circuit",
+            "es": "Circuito principal"
+          },
+          "restRound": 45,
+          "restEnd": 45,
+          "items": [
+            {
+              "exerciseId": "db_rdl",
+              "sets": 3,
+              "reps": 12
+            },
+            {
+              "exerciseId": "db_overhead_press",
+              "sets": 3,
+              "reps": 10
+            },
+            {
+              "exerciseId": "pull_up_negative",
+              "sets": 3,
+              "reps": 4
+            }
+          ]
+        },
+        {
+          "id": "calves",
+          "type": "straight_sets",
+          "name": {
+            "en": "Calves (left first)",
+            "es": "Pantorrillas (izquierda primero)"
+          },
+          "rest": 15,
+          "items": [
+            {
+              "exerciseId": "calf_raise_bent_sl",
+              "sets": 2,
+              "reps": 12,
+              "per": "leg",
+              "sides": {
+                "left": {
+                  "sets": 2,
+                  "reps": 12
+                },
+                "right": {
+                  "sets": 1,
+                  "reps": 12
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s15-c",
+      "length": 15,
+      "name": {
+        "en": "15 min C: upper body and core",
+        "es": "15 min C: tren superior y core"
+      },
+      "muscleLoad": {
+        "chest": 3,
+        "triceps": 3,
+        "front_delts": 1.5,
+        "abs": 5.5,
+        "lats": 3,
+        "upper_back": 3,
+        "biceps": 1.5,
+        "rear_delts": 1.5,
+        "lower_back": 1.5,
+        "hip_flexors": 1.5,
+        "obliques": 3.5,
+        "glute_med": 1.0
+      },
+      "blocks": [
+        {
+          "id": "prep",
+          "type": "circuit",
+          "name": {
+            "en": "Quick prep",
+            "es": "Preparación rápida"
+          },
+          "restRound": 0,
+          "restEnd": 10,
+          "items": [
+            {
+              "exerciseId": "scapular_push_up",
+              "sets": 1,
+              "reps": 10
+            }
+          ]
+        },
+        {
+          "id": "main",
+          "type": "circuit",
+          "name": {
+            "en": "Main circuit",
+            "es": "Circuito principal"
+          },
+          "restRound": 45,
+          "restEnd": 45,
+          "items": [
+            {
+              "exerciseId": "incline_push_up",
+              "sets": 3,
+              "reps": 8
+            },
+            {
+              "exerciseId": "bent_over_db_row",
+              "sets": 3,
+              "reps": 10
+            },
+            {
+              "exerciseId": "dead_bug",
+              "sets": 3,
+              "reps": 8,
+              "per": "side"
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "type": "circuit",
+          "name": {
+            "en": "Finisher",
+            "es": "Cierre"
+          },
+          "restRound": 30,
+          "restEnd": 30,
+          "items": [
+            {
+              "exerciseId": "side_plank",
+              "sets": 2,
+              "durationSec": 20,
+              "per": "side"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "recovery": [
+    {
+      "id": "rec-legs",
+      "kind": "recovery",
+      "name": {
+        "en": "Stretch: legs and hips",
+        "es": "Estiramiento: piernas y cadera"
+      },
+      "intro": {
+        "en": "Best after a run or when the legs feel heavy. Calves first, then the floor.",
+        "es": "Ideal después de correr o con las piernas pesadas. Primero gemelos, después al piso."
+      },
+      "muscleLoad": {},
+      "blocks": [
+        {
+          "id": "flow",
+          "type": "straight_sets",
+          "name": {
+            "en": "Follow along",
+            "es": "Seguí la secuencia"
+          },
+          "rest": 10,
+          "auto": true,
+          "items": [
+            {
+              "exerciseId": "calf_stretch_straight",
+              "sets": 1,
+              "durationSec": 40,
+              "per": "side"
+            },
+            {
+              "exerciseId": "calf_stretch_bent",
+              "sets": 1,
+              "durationSec": 40,
+              "per": "side"
+            },
+            {
+              "exerciseId": "hip_flexor_stretch",
+              "sets": 1,
+              "durationSec": 45,
+              "per": "side"
+            },
+            {
+              "exerciseId": "hamstring_stretch_supine",
+              "sets": 1,
+              "durationSec": 45,
+              "per": "side"
+            },
+            {
+              "exerciseId": "figure_four_stretch",
+              "sets": 1,
+              "durationSec": 45,
+              "per": "side"
+            },
+            {
+              "exerciseId": "butterfly_stretch",
+              "sets": 1,
+              "durationSec": 60
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rec-yoga",
+      "kind": "recovery",
+      "name": {
+        "en": "Easy yoga flow",
+        "es": "Yoga suave"
+      },
+      "intro": {
+        "en": "Whole-body mobility at an easy pace. Move with your breath and stay short of pain.",
+        "es": "Movilidad de todo el cuerpo a ritmo suave. Movete con la respiración y sin llegar al dolor."
+      },
+      "muscleLoad": {},
+      "blocks": [
+        {
+          "id": "flow",
+          "type": "straight_sets",
+          "name": {
+            "en": "Follow along",
+            "es": "Seguí la secuencia"
+          },
+          "rest": 10,
+          "auto": true,
+          "items": [
+            {
+              "exerciseId": "childs_pose",
+              "sets": 1,
+              "durationSec": 45
+            },
+            {
+              "exerciseId": "cat_cow",
+              "sets": 1,
+              "durationSec": 45
+            },
+            {
+              "exerciseId": "downward_dog",
+              "sets": 1,
+              "durationSec": 40
+            },
+            {
+              "exerciseId": "low_lunge",
+              "sets": 1,
+              "durationSec": 40,
+              "per": "side"
+            },
+            {
+              "exerciseId": "downward_dog",
+              "sets": 1,
+              "durationSec": 40
+            },
+            {
+              "exerciseId": "sphinx_pose",
+              "sets": 1,
+              "durationSec": 45
+            },
+            {
+              "exerciseId": "child_pose_side_reach",
+              "sets": 1,
+              "durationSec": 30,
+              "per": "side"
+            },
+            {
+              "exerciseId": "hip_90_90",
+              "sets": 1,
+              "durationSec": 60
+            },
+            {
+              "exerciseId": "figure_four_stretch",
+              "sets": 1,
+              "durationSec": 45,
+              "per": "side"
+            },
+            {
+              "exerciseId": "supine_twist",
+              "sets": 1,
+              "durationSec": 45,
+              "per": "side"
+            },
+            {
+              "exerciseId": "legs_up_wall",
+              "sets": 1,
+              "durationSec": 120
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rec-easy",
+      "kind": "recovery",
+      "name": {
+        "en": "Wind-down on the floor",
+        "es": "Relajación en el piso"
+      },
+      "intro": {
+        "en": "For the days you want to do nothing. You never have to stand up.",
+        "es": "Para los días en que no querés hacer nada. No hace falta ponerse de pie."
+      },
+      "muscleLoad": {},
+      "blocks": [
+        {
+          "id": "flow",
+          "type": "straight_sets",
+          "name": {
+            "en": "Follow along",
+            "es": "Seguí la secuencia"
+          },
+          "rest": 10,
+          "auto": true,
+          "items": [
+            {
+              "exerciseId": "cat_cow",
+              "sets": 1,
+              "durationSec": 45
+            },
+            {
+              "exerciseId": "childs_pose",
+              "sets": 1,
+              "durationSec": 60
+            },
+            {
+              "exerciseId": "supine_twist",
+              "sets": 1,
+              "durationSec": 45,
+              "per": "side"
+            },
+            {
+              "exerciseId": "figure_four_stretch",
+              "sets": 1,
+              "durationSec": 45,
+              "per": "side"
+            },
+            {
+              "exerciseId": "legs_up_wall",
+              "sets": 1,
+              "durationSec": 180
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
