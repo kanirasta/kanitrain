@@ -442,10 +442,10 @@ export function weekStats(now = Date.now()) {
 }
 
 // ---------- Best for today ----------
-// feel: null, 'tired' or 'sore' (your tap for today). Returns the session to do and a short reason key.
+// Returns the session to do and a short reason key.
 const RESTED = 0.6;      // share of a routine's muscles that must be rested
 const LONG_BREAK = 7;    // days without strength after which a short session is the easier way back
-export function recommend(feel = null, now = Date.now()) {
+export function recommend(now = Date.now()) {
   const acts = store.s.activities || [];
   const ago = ts => daysSince(ts, now);
   const minAgo = list => { const d = list.map(ago).filter(x => x >= 0); return d.length ? Math.min(...d) : null; };
@@ -456,11 +456,10 @@ export function recommend(feel = null, now = Date.now()) {
   const rested = d => freshness(d, lastMap) >= RESTED;
   const recovery = why => ({ day: suggestedDay('recovery'), why });
 
-  if (feel === 'tired') return recovery('tired');
   if (sinceStrength === 0) return recovery('trained');
-  if (feel === 'sore' || soreLeg) {
+  if (soreLeg) {
     const upper = rankedDays(lastMap).find(d => legShare(d) < 0.1);
-    return upper && rested(upper) ? { day: upper, why: feel === 'sore' ? 'sore' : 'soreLeg' } : recovery(feel === 'sore' ? 'sore' : 'soreLeg');
+    return upper && rested(upper) ? { day: upper, why: 'soreLeg' } : recovery('soreLeg');
   }
   if (sinceRun === 0) return recovery('ran');
 

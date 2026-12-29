@@ -13,7 +13,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-29za';
+export const BUILD = '2026-12-29zc';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -26,6 +26,7 @@ const ui = {
   extras: false,        // leg-readiness extras switched on for the workout about to start
   sheet: null,          // {type:'ex', exId, item} | {type:'days'} | {type:'steps'} | {type:'menu'}
   summaryId: null,
+  summaryEdit: null,    // copy of a past workout while you edit it, so Cancel can put it back
   draft: null,          // {key, reps, weight}
   toast: null,
 };
@@ -107,21 +108,18 @@ function renderTabs() {
 
 // ---------- home ----------
 // Greeting, the week at a glance, one recommendation, and plain buttons for everything else.
-function feelToday() { const f = store.settings().feel; return f && f.date === todayISO() ? f.v : null; }
 const recTitle = r => (r.run ? t('goRun') : dayTitle(r.day));
 function renderHome() {
   const h = new Date().getHours(), name = (store.settings().name || '').trim();
   const hello = t(h < 5 || h >= 20 ? 'helloNight' : h < 12 ? 'helloMorning' : 'helloAfternoon');
   const active = store.s.active;
-  const feel = feelToday();
-  const rec = recommend(feel);
+  const rec = recommend();
   const best = active ? `<section class="best card resume">
       <h2>${esc(dayTitle(dayById(active.dayId)))}</h2>
       <div class="row"><button class="btn primary big" data-a="resume">${t('resume')}</button><button class="btn ghost" data-a="discard">${t('discard')}</button></div></section>`
     : `<section class="best" aria-label="${t('bestToday')}">
       <h2>${esc(recTitle(rec))}</h2>
-      <div class="row"><button class="btn primary big" data-a="best-start">${t('start')}</button><button class="eye-btn" data-a="best-see" aria-label="${t('seeIt')}">${ICON.eye}</button></div>
-      <div class="feel">${['tired', 'sore'].map(v => `<button class="${feel === v ? 'on' : ''}" aria-pressed="${feel === v}" data-a="feel" data-v="${v}">${feel === v ? ICON.check : ''}${t('feel_' + v)}</button>`).join('')}</div></section>`;
+      <div class="row"><button class="btn primary big" data-a="best-start">${t('start')}</button><button class="eye-btn" data-a="best-see" aria-label="${t('seeIt')}">${ICON.eye}</button></div></section>`;
   const pend = pendingRun();
   const opt = (attrs, label, cls = '') => `<button class="btn ghost ${cls}" ${attrs}>${label}</button>`;
   return `<main class="home">
@@ -138,8 +136,10 @@ function renderHome() {
 }
 
 // One ring per day this week, coloured by what you did. A second activity that day goes inside the first.
-// Grey ring: nothing yet. Tap a day for its log.
-const RINGS = ['strength', 'run', 'swim', 'recovery', 'bp'];
+// A heart in the middle: blood pressure holds. Grey ring: nothing yet. Tap a day for its log.
+const RINGS = ['strength', 'run', 'swim', 'recovery'];
+const KINDS = [...RINGS, 'bp'];
+const HEART = 'M12 21C5 15.5 2 12.4 2 8.4 2 5.4 4.3 3 7.2 3 9.1 3 10.9 4 12 5.6 13.1 4 14.9 3 16.8 3 19.7 3 22 5.4 22 8.4 22 12.4 19 15.5 12 21z';
 function weekChart() {
   const w = weekStats();
   const label = { strength: t('kind_strength'), run: t('run'), swim: t('swim'), recovery: t('modeRecovery'), bp: t('modeBp') };
@@ -147,13 +147,16 @@ function weekChart() {
   const cols = w.days.map((d, i) => {
     const date = new Date(mon); date.setDate(mon.getDate() + i);
     const did = RINGS.filter(k => k in d);
-    const [gap, width] = did.length > 3 ? [4, 3] : [7, 5]; // thinner rings for a very full day
-    const rings = (did.length ? did : ['none']).map((k, n) => `<circle class="k-${k}" cx="22" cy="22" r="${19 - n * gap}" stroke-width="${width}"/>`).join('');
-    const said = `${date.toLocaleDateString(locale(), { weekday: 'long' })}: ${did.map(k => label[k]).join(', ') || t('calNothing')}`;
+    const heart = 'bp' in d;
+    const [gap, width] = did.length > (heart ? 2 : 3) ? [4, 3] : [7, 5]; // thinner rings for a very full day
+    const hole = 19 - Math.max(did.length - 1, 0) * gap - width / 2, size = Math.min(16, hole * 1.3);
+    const rings = (did.length ? did : ['none']).map((k, n) => `<circle class="k-${k}" cx="22" cy="22" r="${19 - n * gap}" stroke-width="${width}"/>`).join('')
+      + (heart ? `<path class="heart" d="${HEART}" transform="translate(${22 - size / 2} ${22.4 - size / 2}) scale(${size / 24})"/>` : '');
+    const said = `${date.toLocaleDateString(locale(), { weekday: 'long' })}: ${KINDS.filter(k => k in d).map(k => label[k]).join(', ') || t('calNothing')}`;
     return `<button class="wk-col${i === w.today ? ' today' : ''}" data-a="cal-day" data-d="${isoOf(date)}" aria-label="${esc(said)}"><svg class="rings" viewBox="0 0 44 44" aria-hidden="true">${rings}</svg><span>${date.toLocaleDateString(locale(), { weekday: 'narrow' })}</span></button>`;
   }).join('');
   // Only what you did this week needs explaining.
-  const legend = RINGS.filter(k => w.days.some(d => k in d)).map(k => `<span><i class="k-${k}"></i>${label[k]}</span>`).join('');
+  const legend = KINDS.filter(k => w.days.some(d => k in d)).map(k => `<span>${k === 'bp' ? `<svg viewBox="0 0 24 24"><path class="heart" d="${HEART}"/></svg>` : `<i class="k-${k}"></i>`}${label[k]}</span>`).join('');
   return `<section class="week"><div class="week-head"><h2>${t('thisWeek')}</h2><b>${w.minutes} ${t('min')}</b></div>
     <div class="wk-chart">${cols}</div>${legend ? `<div class="rings-legend">${legend}</div>` : ''}</section>`;
 }
@@ -250,6 +253,7 @@ function renderSheet() {
   else if (sh.type === 'steps') body = renderStepsSheet();
   else if (sh.type === 'menu') body = renderMenuSheet();
   else if (sh.type === 'activity') body = renderActivitySheet(sh);
+  else if (sh.type === 'act-view') body = renderActivityView(sh);
   // Keep an open video iframe alive across re-renders.
   const keepScroll = $sheet.querySelector('.sheet-body')?.scrollTop || 0;
   if ($sheet.dataset.key === JSON.stringify(sh) && $sheet.innerHTML) return;
@@ -261,7 +265,7 @@ function renderSheet() {
       <div class="sheet-head" data-drag><div class="grab"></div>
         <button class="close" data-a="close" aria-label="${t('close')}">${ICON.x}</button></div>
       <div class="sheet-body">${body}
-        <button class="btn ghost sheet-done" data-a="close">${t('close')}</button></div></div>`;
+        ${sh.type === 'act-view' ? '' : `<button class="btn ghost sheet-done" data-a="close">${t('close')}</button>`}</div></div>`;
   $sheet.querySelector('.sheet-body').scrollTop = keepScroll;
 }
 
@@ -800,16 +804,19 @@ function renderSummary() {
     }
   }
   const skipped = sess.totalSteps - sess.sets.length;
+  const past = PAST.includes(ui.summaryFrom);
   if (sess.report == null) store.updateSession(sess.id, { report: buildReport(sess) });
-  const rpe = Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<button class="${sess.rpe === n ? 'on' : ''}" data-a="rpe" data-id="${sess.id}" data-v="${n}">${n}</button>`).join('');
-  return `<main class="summary">
-    <header class="top"><div><p class="eyebrow">${fmtDate(sess.start)}</p><h1>${t('summary')}</h1><p class="muted">${esc(dayTitle(day))}</p></div></header>
-    <div class="stats">
+  const stats = `<div class="stats">
       <div class="stat"><b>${fmtDur(dur)}</b><span>${t('duration')}</span></div>
       <div class="stat"><b>${sess.sets.length}/${sess.totalSteps}</b><span>${t('setsDone')}</span></div>
       <div class="stat"><b>${Math.round(vol).toLocaleString()} ${t('kg')}</b><span>${t('volume')}</span></div>
     </div>
-    ${incs.length ? `<section class="card"><h2>${t('increases')}</h2><ul class="plain">${incs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+    ${incs.length ? `<section class="card"><h2>${t('increases')}</h2><ul class="plain">${incs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
+  if (past && ui.summaryEdit?.id !== sess.id) return renderReview(sess, day, stats);
+  const rpe = Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<button class="${sess.rpe === n ? 'on' : ''}" data-a="rpe" data-id="${sess.id}" data-v="${n}">${n}</button>`).join('');
+  return `<main class="summary">
+    <header class="top"><div><p class="eyebrow">${fmtDate(sess.start)}</p><h1>${t('summary')}</h1><p class="muted">${esc(dayTitle(day))}</p></div></header>
+    ${stats}
     ${skipped > 0 ? `<p class="muted">${t('skipped')}: ${skipped}</p>` : ''}
     ${isRunDay(sess.dayId) ? runLogCard(sess) : ''}
     ${isRecovery(sess.dayId) ? '' : `<section class="card rpe-card${ui.rpeAsk === sess.id && sess.rpe == null ? ' ask' : ''}"><h2>${t(isBp(sess.dayId) ? 'bpRpeTitle' : 'rpeTitle')}</h2><p class="muted small">${t(sess.dayId === 'bp-wall' ? 'bpRpeHint' : isBp(sess.dayId) ? 'bpRpeHintGrip' : 'rpeHint')}</p><div class="seg rpe">${rpe}</div>
@@ -822,10 +829,27 @@ function renderSummary() {
       <div class="row"><button class="btn ghost small" data-a="sess-share" data-id="${sess.id}">${t('share')}</button>
         <button class="btn ghost small" data-a="sess-regen" data-id="${sess.id}">${t('regen')}</button></div>
       <p class="muted small sync-line">${esc(syncLine(sess))}</p></section>
-    <section class="danger-zone">${sess.savedAt || ['history', 'calendar'].includes(ui.summaryFrom)
+    <section class="danger-zone">${sess.savedAt || past
       ? `<button class="btn danger small" data-a="sess-del" data-id="${sess.id}">${t('deleteWo')}</button>`
       : `<button class="btn danger small" data-a="sess-discard" data-id="${sess.id}">${t('discardSess')}</button>`}</section>
-    <div class="start-bar"><button class="btn primary big" data-a="sess-save" data-id="${sess.id}">${t('save')}</button></div>
+    <div class="start-bar">${past ? `<button class="btn ghost" data-a="sess-cancel">${t('cancel')}</button>` : ''}<button class="btn primary big" data-a="sess-save" data-id="${sess.id}">${t('save')}</button></div>
+  </main>`;
+}
+
+// A past workout, read-only. Going back is the main action, editing the second one.
+const PAST = ['history', 'calendar'];
+function renderReview(sess, day, stats) {
+  const notes = splitReport(sess.report || '').notes;
+  const run = store.activities().find(x => x.sessionId === sess.id);
+  const line = (label, value) => (value ? `<div class="info-line"><span>${label}</span><p>${value}</p></div>` : '');
+  return `<main class="summary review">
+    <header class="top"><div><p class="eyebrow">${fmtDate(sess.start)}</p><h1>${esc(day ? dayTitle(day) : sess.dayId)}</h1></div></header>
+    ${stats}
+    <div class="plan">${line(t('effort'), sess.rpe && `${sess.rpe}/10`)}${line(t('sideFeelTitle'), sess.sideFeel && t('sf_' + sess.sideFeel))}${line(t('yourRun'), run && esc(actLine(run)))}${line(t('myNotes'), notes && `<span class="note-text">${esc(notes)}</span>`)}</div>
+    <ul class="cal-sets">${setsText(sess)}</ul>
+    <button class="btn ghost small" data-a="sess-share" data-id="${sess.id}">${t('share')}</button>
+    <p class="muted small sync-line">${esc(syncLine(sess))}</p>
+    <div class="start-bar"><button class="btn ghost" data-a="sess-edit" data-id="${sess.id}">${t('edit')}</button><button class="btn primary big" data-a="sess-back">${t('back')}</button></div>
   </main>`;
 }
 
@@ -860,9 +884,9 @@ function saveSession(id) {
   const md = boxesReport(sess);
   const parsed = parseReport(md);
   store.updateSession(id, { savedAt: new Date().toISOString(), report: md, notes: parsed.notes, sideNote: parsed.sideNote || sess.sideNote || '', painNote: parsed.painNote || sess.painNote || '', rpe: parsed.rpe ?? sess.rpe ?? null });
-  ui.rpeAsk = null;
+  ui.rpeAsk = null; ui.summaryEdit = null;
   if (sync.enabled()) { sync.enqueue(id); sync.flush(); }
-  ui.screen = ['history', 'calendar'].includes(ui.summaryFrom) ? ui.summaryFrom : 'home';
+  ui.screen = PAST.includes(ui.summaryFrom) ? ui.summaryFrom : 'home';
   window.scrollTo(0, 0);
   render();
   showToast(sync.enabled() ? (navigator.onLine === false ? t('savedOffline') : t('savedSyncing')) : t('saved'));
@@ -920,6 +944,14 @@ function renderActivitySheet(sh) {
       <button class="btn primary big" data-a="act-save">${t('saveShort')}</button>
       ${a ? `<button class="btn danger small act-delete" data-a="act-del" data-id="${a.id}">${t('delete')}</button>` : ''}
     </div>`;
+}
+// A logged run or swim, read-only.
+function renderActivityView(sh) {
+  const a = store.activities().find(x => x.id === sh.id);
+  return `<p class="eyebrow">${fmtDate(actTime(a))}</p><h2 class="sheet-title">${t(a.type)}</h2>
+    <p><b>${esc(actLine(a))}</b></p>${actExtra(a) ? `<p class="muted">${esc(actExtra(a))}</p>` : ''}
+    ${a.notes ? `<p class="note-text">${esc(a.notes)}</p>` : ''}
+    <div class="row view-actions"><button class="btn ghost" data-a="act-edit" data-id="${a.id}">${t('edit')}</button><button class="btn primary big" data-a="close">${t('back')}</button></div>`;
 }
 // Read the form into an activity. Returns null when there is nothing to save.
 function readActivityForm(f) {
@@ -1059,7 +1091,7 @@ function renderHistory() {
       <div class="day-head"><b>${esc(d ? dayTitle(d) : s.dayId)}</b><span class="muted">${fmtDate(s.start)}</span></div>
       <p class="muted small">${fmtDur(new Date(s.end) - new Date(s.start))} · ${s.sets.length}/${s.totalSteps} ${t('setsDone').toLowerCase()}</p></button>`;
     })() })),
-    ...store.activities().map(a => ({ ts: actTime(a), html: `<button class="day-row act-row" data-a="act-edit" data-id="${a.id}">
+    ...store.activities().map(a => ({ ts: actTime(a), html: `<button class="day-row act-row" data-a="act-view" data-id="${a.id}">
       <div class="day-head"><b>${t(a.type)}</b><span class="muted">${fmtDate(actTime(a))}</span></div>
       <p class="muted small">${esc(actLine(a))}</p></button>` })),
   ].sort((a, b) => b.ts - a.ts).map(r => r.html).join('');
@@ -1148,12 +1180,11 @@ document.addEventListener('click', async e => {
     case 'extras': ui.extras = !ui.extras; break;
     case 'start': startWorkout(); return;
     case 'best-start': case 'best-see': {
-      const r = recommend(feelToday());
+      const r = recommend();
       ui.dayId = r.day.id; ui.extras = false;
       if (a === 'best-start') { startWorkout(); return; }
       ui.why = r.why; ui.screen = 'train'; break;
     }
-    case 'feel': store.setSetting('feel', feelToday() === el.dataset.v ? null : { date: todayISO(), v: el.dataset.v }); break;
     case 'resume': resumeWorkout(); return;
     case 'discard': if (confirm(t('discard') + '?')) { store.setActive(null); } break;
     case 'done': unlockAudio(); completeStep(); return;
@@ -1188,7 +1219,13 @@ document.addEventListener('click', async e => {
     case 'steps': ui.sheet = { type: 'steps' }; break;
     case 'jump': jumpTo(el.dataset.key); return;
     case 'finish': if (confirm(t('finishConfirm'))) { ui.sheet = null; finishWorkout(); } return;
-    case 'open-sess': ui.summaryId = el.dataset.id; ui.summaryFrom = el.dataset.from || 'history'; ui.screen = 'summary'; ui.sheet = null; window.scrollTo(0, 0); break;
+    case 'open-sess': ui.summaryId = el.dataset.id; ui.summaryFrom = el.dataset.from || 'history'; ui.screen = 'summary'; ui.summaryEdit = null; ui.sheet = null; window.scrollTo(0, 0); break;
+    case 'sess-back': ui.screen = ui.summaryFrom; break;
+    case 'sess-edit': ui.summaryEdit = structuredClone(store.s.sessions.find(x => x.id === el.dataset.id)); window.scrollTo(0, 0); break;
+    case 'sess-cancel': {
+      const { id, rpe = null, sideFeel = null, report, notes } = ui.summaryEdit;
+      store.updateSession(id, { rpe, sideFeel, report, notes }); ui.summaryEdit = null; window.scrollTo(0, 0); break;
+    }
     case 'rpe': {
       const sess = store.s.sessions.find(x => x.id === el.dataset.id);
       const v = +el.dataset.v === sess.rpe ? null : +el.dataset.v;
@@ -1282,6 +1319,7 @@ document.addEventListener('click', async e => {
     }
     case 'log-act': ui.sheet = { type: 'activity', date: el.dataset.d || undefined }; break;
     case 'log-run': { const ss = store.s.sessions.find(x => x.id === el.dataset.sess); ui.sheet = { type: 'activity', actType: 'run', sessionId: el.dataset.sess, date: ss ? isoOf(ss.start) : undefined }; break; }
+    case 'act-view': ui.sheet = { type: 'act-view', id: el.dataset.id }; break;
     case 'act-edit': ui.sheet = { type: 'activity', id: el.dataset.id }; break;
     case 'act-pick': {
       // Toggle in place so typed values survive. Optional choices turn off with a second tap.

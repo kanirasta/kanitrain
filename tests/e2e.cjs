@@ -323,6 +323,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=go][data-to=history]');
     assert((await p.$$('.history .day-row')).length === 2, 'expected 2 workouts');
     await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
+    // Read-only first: Back is the main button, Edit the second. Cancel puts changes back.
+    assert(!(await exists('.summary textarea')) && !(await exists('.summary [data-a=rpe]')) && !(await exists('[data-a=sess-del]')), 'past workout opens editable');
+    assert(await exists('.start-bar .btn.primary[data-a=sess-back]') && await exists('.start-bar .btn.ghost[data-a=sess-edit]'), 'buttons');
+    const snap = () => p.evaluate(() => { const { ui, store } = window.__app; const s = store.s.sessions.find(x => x.id === ui.summaryId); return JSON.stringify([s.rpe ?? null, s.sideFeel ?? null, s.report]); });
+    const before = await snap();
+    await tap('[data-a=sess-edit]'); await tap('.rpe [data-v="9"]'); await p.fill('textarea[data-mynotes]', 'Changed my mind');
+    assert((await snap()) !== before, 'edit did nothing');
+    await tap('[data-a=sess-cancel]'); assert((await snap()) === before && await exists('.review'), 'Cancel kept the changes');
+    await tap('[data-a=sess-back]'); await p.waitForSelector('.history');
+    await tap('.history .day-row >> nth=0'); await tap('[data-a=sess-edit]');
     await saveSummary();
   });
 
@@ -503,7 +513,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await test('sync: an edited report uploads again over the same file', async () => {
     await tap('[data-a=go][data-to=history]'); await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     assert((await p.textContent('.sync-line')).includes('Uploaded to GitHub'), 'no uploaded status');
-    await p.fill('textarea[data-mynotes]', 'Edited later');
+    await tap('[data-a=sess-edit]'); await p.fill('textarea[data-mynotes]', 'Edited later');
     await saveSummary(); await p.waitForSelector('.history');
     await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
     const f = Object.keys(ghFiles).filter(f => f.endsWith('.md') && ghFiles[f].text.includes('Edited later'));
@@ -587,7 +597,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const files = Object.keys(ghFiles).length;
     await tap('[data-a=go][data-to=history]'); await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     const path = await p.evaluate(id => window.__app.store.s.sessions.find(s => s.id === id).syncPath, await p.evaluate(() => window.__app.ui.summaryId));
-    await tap('[data-a=sess-del]'); await p.waitForSelector('.history');
+    await tap('[data-a=sess-edit]'); await tap('[data-a=sess-del]'); await p.waitForSelector('.history');
     await p.waitForFunction(() => window.__app.store.s.sync.deletes.length === 0);
     assert(await p.evaluate(() => window.__app.store.s.sessions.length) === n - 1, 'not deleted');
     assert(Object.keys(ghFiles).length === files - 2 && !ghFiles[path + '.md'] && !ghFiles[path + '.json'], 'GitHub files not deleted');
@@ -853,7 +863,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const todayIso = () => p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   const acts = () => p.evaluate(() => window.__app.store.s.activities);
   // Runs fn with these sessions and activities in place (days ago), then puts the real ones back.
-  const withLog = (log, feel = null) => p.evaluate(async ([log, feel]) => {
+  const withLog = log => p.evaluate(async log => {
     const m = await import('./js/plan.js'); const st = window.__app.store; const keep = structuredClone(st.s);
     const at = d => { const x = new Date(); x.setHours(0, 30, 0, 0); x.setDate(x.getDate() - d); return x; };
     const iso = d => { const x = at(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -861,10 +871,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     st.s.sessions = (log.s || []).map(([id, d]) => ({ id: id + d, dayId: id, start: at(d).toISOString(), end: new Date(+at(d) + 24e5).toISOString(), totalSteps: 1,
       sets: m.exerciseIdsOf(m.dayById(id)).map(exId => ({ exId })) })).sort((a, b) => a.start.localeCompare(b.start));
     st.s.activities = (log.r || []).map(([d, km, leftLeg]) => ({ id: 'a' + d, type: 'run', date: iso(d), km, sec: km * 400, effort: 'easy', leftLeg }));
-    const r = m.recommend(feel); const calves = m.daysSince(m.muscleLastTrained().calves);
+    const r = m.recommend(); const calves = m.daysSince(m.muscleLastTrained().calves);
     st.s.sessions = keep.sessions; st.s.activities = keep.activities; st.s.settings = keep.settings;
     return { pool: r.run ? 'run' : String(m.poolOf(r.day)), id: r.day.id, why: r.why, legs: m.legShare(r.day), calves };
-  }, [log, feel]);
+  }, log);
   await test('recommend: strength when rested, a run the day after strength, recovery after training or running', async () => {
     let r = await withLog({ s: [['w1-mon', 4]], r: [[1, 5]] });
     assert(r.pool === 'full' && r.why === 'rested', 'rested: ' + JSON.stringify(r));
@@ -875,19 +885,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     r = await withLog({ s: [['w1-mon', 8]], r: [[1, 5]] }); assert(r.pool === '15' && r.why === 'back', 'after a week off: ' + JSON.stringify(r));
     r = await withLog({ s: [['w1-mon', 4]], r: [[3, 5]], goalS: 0, goalR: 0 }); assert(r.pool === 'recovery' && r.why === 'goals', 'goals met: ' + JSON.stringify(r));
   });
-  await test('recommend: tired gives recovery, sore legs (tapped or logged on a run) never give leg work', async () => {
-    let r = await withLog({ s: [['w1-mon', 4]] }, 'tired'); assert(r.pool === 'recovery' && r.why === 'tired', JSON.stringify(r));
-    r = await withLog({ s: [['w1-mon', 4]] }, 'sore'); assert(r.pool === 'full' && r.legs < 0.1 && r.why === 'sore', JSON.stringify(r));
-    r = await withLog({ s: [['w1-mon', 4]], r: [[1, 8, 'sore']] }); assert(r.legs < 0.1 && r.why === 'soreLeg', JSON.stringify(r));
-    r = await withLog({ s: [['up-a', 1]] }, 'sore'); assert(r.pool === 'recovery' || r.legs < 0.1, JSON.stringify(r));
+  await test('recommend: sore legs logged on a run never give leg work', async () => {
+    let r = await withLog({ s: [['w1-mon', 4]], r: [[1, 8, 'sore']] }); assert(r.legs < 0.1 && r.why === 'soreLeg', JSON.stringify(r));
   });
   await test('recommend: a long easy run counts as leg work, a short easy one does not', async () => {
     assert((await withLog({ r: [[1, 10]] })).calves === 1, 'long easy run ignored');
     assert((await withLog({ r: [[1, 5]] })).calves == null, 'short easy run counted');
   });
   await test('recommend: blood pressure holds are never suggested, only opened from their button', async () => {
-    for (const feel of [null, 'tired', 'sore']) for (const log of [{}, { s: [['s30-a', 0]] }, { s: [['w1-mon', 9]], r: [[1, 10, 'sore']] }, { s: [['s30-a', 1]], r: [[1, 5]] }, { goalS: 0, goalR: 0 }])
-      assert((await withLog(log, feel)).pool !== 'bp', 'suggested a blood pressure session');
+    for (const log of [{}, { s: [['s30-a', 0]] }, { s: [['w1-mon', 9]], r: [[1, 10, 'sore']] }, { s: [['s30-a', 1]], r: [[1, 5]] }, { goalS: 0, goalR: 0 }])
+      assert((await withLog(log)).pool !== 'bp', 'suggested a blood pressure session');
   });
   await test('week: minutes per day and goals run Monday to Sunday', async () => {
     const r = await p.evaluate(async () => {
@@ -925,13 +932,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=go][data-to=home]');
     assert(/^Good \w+, Javi$/.test(await p.textContent('.hello')), await p.textContent('.hello'));
     assert((await p.$$('.wk-col')).length === 7, 'rings');
-    assert((await p.$$('.best .row button')).length === 2 && (await p.$$('.best .feel button')).length === 2 && await exists('.best .eye-btn[aria-label] .eye') && (await p.$$('.options button')).length === 7, 'buttons');
-    await tap('[data-a=feel][data-v=tired]'); assert(await exists('.feel .on[data-v=tired] svg'), 'not marked with a tick');
+    assert((await p.$$('.best .row button')).length === 2 && await exists('.best .eye-btn[aria-label] .eye') && (await p.$$('.options button')).length === 7, 'buttons');
     const title = await p.textContent('.best h2');
     await tap('[data-a=best-see]');
     assert((await p.textContent('.train h1')) === title && await exists('.train .why'), 'See it opened something else');
-    await tap('.back-link'); await tap('[data-a=feel][data-v=tired]');
-    assert(!(await exists('.feel .on')), 'did not clear');
+    await tap('.back-link');
     await tap('[data-a=best-start]'); await p.waitForSelector('.workout');
     await tap('[data-a=menu]'); await tap('#sheet [data-a=discard-wo]'); await p.waitForSelector('.home');
   });
@@ -983,12 +988,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=act-save]'); await sleep(100);
     const sw = (await acts()).find(a => a.type === 'swim');
     assert(sw && sw.sec === 1800 && sw.km === 1.2 && !sw.shoes, 'swim not saved: ' + JSON.stringify(sw));
-    await tap(`.history [data-a=act-edit][data-id=${sw.id}]`); await p.waitForSelector('.act-form');
+    await tap(`.history [data-a=act-view][data-id=${sw.id}]`);
+    assert(!(await exists('.act-form')) && await exists('#sheet .btn.primary[data-a=close]'), 'swim opens editable');
+    await tap('#sheet [data-a=act-edit]'); await p.waitForSelector('.act-form');
     assert(await p.$eval('[data-actm]', e => e.value) === '1200', 'edit form not prefilled');
     await p.fill('[data-actsec]', '30'); await tap('[data-a=act-save]'); await sleep(100);
     assert((await acts()).find(a => a.id === sw.id).sec === 1830, 'edit not saved');
-    while (await exists('.history [data-a=act-edit]')) {
-      await tap('.history [data-a=act-edit] >> nth=0'); await p.waitForSelector('.act-form'); await tap('[data-a=act-del]'); await sleep(80);
+    while (await exists('.history [data-a=act-view]')) {
+      await tap('.history [data-a=act-view] >> nth=0'); await tap('#sheet [data-a=act-edit]'); await p.waitForSelector('.act-form'); await tap('[data-a=act-del]'); await sleep(80);
     }
     assert((await acts()).length === 0, 'not deleted');
     await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0 && window.__app.store.s.sync.deletes.length === 0);
@@ -1114,6 +1121,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await test('calendar: Full log opens the report and Save returns to the calendar', async () => {
     await tap('.calendar [data-a=open-sess] >> nth=0'); await p.waitForSelector('.summary');
+    await tap('[data-a=sess-back]'); await p.waitForSelector('.calendar');
+    await tap('.calendar [data-a=open-sess] >> nth=0'); await tap('[data-a=sess-edit]');
     await saveSummary(); await p.waitForSelector('.calendar');
   });
   await test('sync: Load history brings in workouts and runs saved from another device, and drops ones deleted there', async () => {
@@ -1372,7 +1381,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=rpe][data-v="5"]'); await saveSummary(); await p.waitForSelector('.home');
     const after = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
     assert(before === after, 'holds counted as training');
-    assert(await exists('.wk-chart .today .k-bp'), 'no calendar dot');
+    assert(await exists('.wk-chart .today .heart'), 'no heart on the day');
   });
   await test('blood pressure: week count, rest day and height advice after a session', async () => {
     await tap('[data-a=mode][data-v=bp]');
