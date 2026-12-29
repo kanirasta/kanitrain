@@ -1,6 +1,8 @@
 :root {
   --bg: #fafaf7;
   --soft: #eeeeea;
+  --picked: #ffffff;
+  --empty: #dcdcd6;
   --card: #ffffff;
   --text: #16181a;
   --muted: #6b7075;
@@ -13,10 +15,10 @@
   --right: #1d4ed8;
   --right-soft: #e3eafc;
   --danger: #b42318;
-  --k-strength: #4f46e5;
-  --k-run: #16a34a;
+  --k-strength: #6d3fc0;
+  --k-run: #2fae7c;
   --k-drills: #ea7a0c;
-  --k-swim: #0891b2;
+  --k-swim: #2b95cc;
   --k-recovery: #c026a3;
   --k-bp: #dc2626;
   --radius: 16px;
@@ -28,6 +30,8 @@
   :root {
     --bg: #0e1011;
     --soft: #202427;
+    --picked: #434a4f;
+    --empty: #3a4044;
     --card: #191c1e;
     --text: #eef0f1;
     --muted: #9aa1a6;
@@ -40,10 +44,10 @@
     --right: #7aa2ff;
     --right-soft: #19254a;
     --danger: #ff6b5e;
-    --k-strength: #8b8cff;
-    --k-run: #4ade80;
+    --k-strength: #a583f5;
+    --k-run: #6fdcb0;
     --k-drills: #fb9a3c;
-    --k-swim: #38c6e0;
+    --k-swim: #5bbdf0;
     --k-recovery: #f07ad6;
     --k-bp: #ff6b6b;
   }
@@ -219,7 +223,7 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 /* settings */
 .seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; margin-bottom: 14px; }
 .seg button { flex: 1; text-align: center; padding: 9px 4px; border-radius: 9px; font-size: 14px; font-weight: 500; }
-.seg button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 700; }
+.seg button.on { background: var(--picked); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 700; }
 .settings .card h2 + .seg:last-child { margin-bottom: 0; }
 
 /* iPad and TV layouts: see the end of this file. */
@@ -314,7 +318,7 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 
 /* ---------- TV mode: high contrast, extra large, for AirPlay mirroring ---------- */
 [data-tv] {
-  --bg: #000; --soft: #1c1c1c; --card: #111; --text: #fff; --muted: #c9cdd1; --line: #3a3a3a;
+  --bg: #000; --soft: #1c1c1c; --picked: #4a4a4a; --empty: #4a4a4a; --card: #111; --text: #fff; --muted: #c9cdd1; --line: #3a3a3a;
   --accent: #39e58c; --accent-ink: #00170b; --accent-soft: #0d3320;
   --left: #ff9a3d; --left-soft: #3a1d05; --right: #6ea8ff; --right-soft: #0b1d3d;
 }
@@ -409,18 +413,17 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 .week-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
 .week-head h2 { margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .week-head b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.wk-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
-.wk-col { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-.wk-col .stack { width: 100%; height: 84px; display: flex; flex-direction: column-reverse; gap: 2px; border-bottom: 2px solid var(--line); }
-.wk-col .stack i { display: block; flex: none; background: var(--k); border-radius: 3px; }
-.wk-col .stack i:last-child { border-radius: 6px 6px 3px 3px; }
-.wk-col.today { color: var(--text); font-weight: 700; }
-.wk-col.today .stack { border-color: var(--text); }
-.goals { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: 15px; color: var(--muted); }
+.wk-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.wk-col { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.rings { width: 100%; max-width: 56px; height: auto; }
+.rings circle { fill: none; stroke: var(--k); }
+.rings .k-none { --k: var(--empty); }
+.wk-col.today { color: var(--text); font-weight: 800; }
+.goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 16px; font-size: 15px; color: var(--muted); }
 .goals span { display: inline-flex; align-items: center; gap: 7px; }
-.goals b { color: var(--text); }
+.goals b { color: var(--text); font-variant-numeric: tabular-nums; }
 .goals .met b { color: var(--accent); }
-.goals i { width: 9px; height: 9px; border-radius: 50%; background: var(--k); }
+.goals i { width: 18px; height: 8px; border-radius: 3px; background: var(--k); }
 .best { background: var(--accent-soft); border: 0; border-radius: 20px; padding: 18px; }
 .best h2 { font-size: 22px; line-height: 1.2; text-transform: none; letter-spacing: -0.01em; color: var(--text); font-weight: 700; margin: 0 0 14px; }
 .best .row { margin: 0; flex-wrap: nowrap; }

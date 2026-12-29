@@ -907,11 +907,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     assert(r[0] === 45 && r[1] < r[2], r.join());
   });
+  await test('home: rings show each day by type, two activities nest, empty days are grey', async () => {
+    const r = await p.evaluate(() => {
+      const { store, ui, render } = window.__app, keep = [store.s.sessions, store.s.activities];
+      const d = new Date(), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      store.s.sessions = [{ id: 'x', dayId: 's30-a', start: d.toISOString(), end: d.toISOString(), sets: [], totalSteps: 1 }];
+      store.s.activities = [{ id: 'y', type: 'swim', date: iso, sec: 600 }];
+      ui.screen = 'home'; render();
+      const out = [[...document.querySelectorAll('.wk-col.today circle')].map(c => c.getAttribute('class') + c.getAttribute('r')).join(), document.querySelectorAll('.rings .k-none').length, document.querySelectorAll('.wk-col').length, document.querySelector('.goals').textContent];
+      [store.s.sessions, store.s.activities] = keep; render(); return out;
+    });
+    assert(r[0] === 'k-strength19,k-swim12' && r[1] === 6 && r[2] === 7 && /Strength 1\/\d.*Swim 1/.test(r[3]) && !/Recovery/.test(r[3]), JSON.stringify(r));
+  });
   await test('home: greeting, week chart, one recommendation with two buttons, and plain options', async () => {
     await tap('[data-a=go][data-to=settings]'); await p.fill('[data-name]', 'Javi'); await tap('[data-a=set][data-k=goalRun][data-v="3"]');
     await tap('[data-a=go][data-to=home]');
     assert(/^Good \w+, Javi$/.test(await p.textContent('.hello')), await p.textContent('.hello'));
-    assert((await p.$$('.wk-col')).length === 7 && /Runs 0 of 3/.test(await p.textContent('.goals')), await p.textContent('.goals'));
+    assert((await p.$$('.wk-col')).length === 7 && /Run 0\/3/.test(await p.textContent('.goals')), await p.textContent('.goals'));
     assert((await p.$$('.best button')).length === 2 && (await p.$$('.options button')).length === 7, 'buttons');
     await tap('[data-a=feel][data-v=tired]'); assert(await exists('.feel .on[data-v=tired]'), 'not marked');
     const title = await p.textContent('.best h2');

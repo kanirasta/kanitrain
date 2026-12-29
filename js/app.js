@@ -13,7 +13,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-29x';
+export const BUILD = '2026-12-29y';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -137,25 +137,27 @@ function renderHome() {
   </main>`;
 }
 
-// Minutes per day this week, stacked by kind, and progress towards the weekly goals. Tap a day for its log.
+// One ring per day this week, coloured by what you did. A second activity that day goes inside the first.
+// Grey ring: nothing yet. The legend doubles as progress towards the weekly goals. Tap a day for its log.
+const RINGS = ['strength', 'run', 'swim', 'recovery', 'bp'];
 function weekChart() {
   const w = weekStats(), goal = weekTargets();
-  const KINDS = ['strength', 'run', 'swim', 'recovery', 'bp', 'drills'];
-  const top = Math.max(60, ...w.days.map(d => Object.values(d).reduce((a, b) => a + b, 0)));
+  const label = { strength: t('kind_strength'), run: t('run'), swim: t('swim'), recovery: t('modeRecovery'), bp: t('modeBp') };
   const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - w.today);
   const cols = w.days.map((d, i) => {
     const date = new Date(mon); date.setDate(mon.getDate() + i);
-    const min = Math.round(Object.values(d).reduce((a, b) => a + b, 0));
-    const bars = KINDS.filter(k => k in d).map(k => `<i class="k-${k}" style="height:${Math.max(5, d[k] / top * 100).toFixed(1)}%"></i>`).join('');
-    const label = `${date.toLocaleDateString(locale(), { weekday: 'long' })}, ${min} ${t('min')}`;
-    return `<button class="wk-col${i === w.today ? ' today' : ''}" data-a="cal-day" data-d="${isoOf(date)}" aria-label="${esc(label)}"><span class="stack">${bars}</span><span>${date.toLocaleDateString(locale(), { weekday: 'narrow' })}</span></button>`;
+    const did = RINGS.filter(k => k in d);
+    const [gap, width] = did.length > 3 ? [4, 3] : [7, 5]; // thinner rings for a very full day
+    const rings = (did.length ? did : ['none']).map((k, n) => `<circle class="k-${k}" cx="22" cy="22" r="${19 - n * gap}" stroke-width="${width}"/>`).join('');
+    const said = `${date.toLocaleDateString(locale(), { weekday: 'long' })}: ${did.map(k => label[k]).join(', ') || t('calNothing')}`;
+    return `<button class="wk-col${i === w.today ? ' today' : ''}" data-a="cal-day" data-d="${isoOf(date)}" aria-label="${esc(said)}"><svg class="rings" viewBox="0 0 44 44" aria-hidden="true">${rings}</svg><span>${date.toLocaleDateString(locale(), { weekday: 'narrow' })}</span></button>`;
   }).join('');
-  const goalLine = (k, label, n, of) => `<span class="${of && n >= of ? 'met' : ''}"><i class="k-${k}"></i>${label} <b>${of ? t('nOfM', { n, m: of }) : n}</b></span>`;
-  const goals = [goalLine('strength', t('kind_strength'), w.count.strength, goal.strength), goalLine('run', t('runs'), w.count.run, goal.run),
-    store.s.sessions.some(s => isBp(s.dayId)) ? goalLine('bp', t('modeBp'), bpStatus().week, bpStatus().target) : '',
-    w.count.swim ? goalLine('swim', t('swims'), w.count.swim) : '', w.count.recovery ? goalLine('recovery', t('modeRecovery'), w.count.recovery) : ''].join('');
+  const item = (k, n, of) => `<span class="${of && n >= of ? 'met' : ''}"><i class="k-${k}"></i>${label[k]}${of || n ? ` <b>${of ? `${n}/${of}` : n}</b>` : ''}</span>`;
+  // Recovery and blood pressure join the legend only in a week that has them.
+  const legend = [item('strength', w.count.strength, goal.strength), item('run', w.count.run, goal.run), item('swim', w.count.swim),
+    ...['recovery', 'bp'].filter(k => w.days.some(d => k in d)).map(k => item(k, w.count[k], k === 'bp' ? bpStatus().target : 0))].join('');
   return `<section class="week"><div class="week-head"><h2>${t('thisWeek')}</h2><b>${w.minutes} ${t('min')}</b></div>
-    <div class="wk-chart">${cols}</div><div class="goals">${goals}</div></section>`;
+    <div class="wk-chart">${cols}</div><div class="goals">${legend}</div></section>`;
 }
 
 // ---------- routine preview ----------
