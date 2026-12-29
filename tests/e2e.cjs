@@ -1265,6 +1265,66 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(r[0] === 'Recuperación' && r.every(x => x.length > 5), r.join('|'));
   });
 
+  // ---------- blood pressure ----------
+  await test('blood pressure: two sessions with the studied dose, no strength controls', async () => {
+    await p.evaluate(() => { window.__app.ui.dayId = null; window.__app.ui.screen = 'home'; window.__app.render(); });
+    await tap('[data-a=mode][data-v=bp]');
+    assert(await exists('.seg.mode .on[data-v=bp]') && await exists('.bp-card') && !(await exists('.seg.loc')) && !(await exists('.seg.len')) && !(await exists('.leg-extras')) && !(await exists('.run-nudge')), 'wrong controls');
+    const r = await p.evaluate(async () => { const m = await import('./js/plan.js');
+      return m.poolDays('bp').map(d => { const s = m.buildSteps(d); return [d.id, m.estimateMinutes(d), s.map(x => x.durationSec).join(), s.map(x => x.restAfter).join(), s.map(x => x.side || 'b').join()].join(' '); }); });
+    assert(r[0] === 'bp-wall 14 120,120,120,120 120,120,120,0 b,b,b,b', r[0]);
+    assert(r[1] === 'bp-grip 11 120,120,120,120 60,60,60,0 left,right,left,right', r[1]);
+    const txt = await p.textContent('.home');
+    assert(txt.includes('0 this week, goal 3') && txt.includes('135/85') && txt.includes('4 × 2 min'), 'card texts');
+    await tap('[data-a=days]'); assert((await p.$$('#sheet .day-row')).length === 2, 'not 2 sessions'); await tap('#sheet .close'); await sleep(100);
+  });
+  await test('blood pressure: holds chain after the first one, and never count as leg training', async () => {
+    const before = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
+    await tap('[data-a=start]'); await p.waitForSelector('.workout');
+    assert(!(await active()).timer, 'first hold started without a tap');
+    await tap('[data-a=timer-start]');
+    await p.evaluate(() => { window.__app.store.s.active.timer.endAt = Date.now() + 300; });
+    await p.waitForSelector('.workout.rest');
+    assert((await active()).restTotal === 120, 'break is not 2 min');
+    await p.evaluate(() => { window.__app.store.s.active.restEnd = Date.now() + 300; });
+    await p.waitForSelector('[data-a=timer-pause]');
+    assert(await doneUntil(() => exists('.summary'), 20), 'never reached summary');
+    assert(!(await exists('.side-feel')) && (await p.textContent('.rpe-card')).includes('last hold'), 'summary questions');
+    await tap('[data-a=rpe][data-v="5"]'); await saveSummary(); await p.waitForSelector('.home');
+    const after = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
+    assert(before === after, 'holds counted as training');
+    assert(await exists('.wk-strip .today .k-bp'), 'no calendar dot');
+  });
+  await test('blood pressure: week count, rest day and height advice after a session', async () => {
+    await tap('[data-a=mode][data-v=bp]');
+    const txt = await p.textContent('.bp-card');
+    assert(txt.includes('1 this week, goal 3') && txt.includes('You did this one today') && txt.includes('lower on the wall'), txt.slice(0, 200));
+    await tap('[data-a=days]'); await tap('.day-row[data-day=bp-grip]');
+    assert(!(await exists('.bp-rest')) && (await p.textContent('.home')).includes('gripper'), 'hand squeeze blocked the day after a wall sit');
+    const k = await p.evaluate(async () => (await import('./js/report.js')).buildJSON(window.__app.store.s.sessions.at(-1)).kind);
+    assert(k === 'bp', 'kind ' + k);
+  });
+  await test('blood pressure: last week and unfinished sessions do not count this week', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js'); const s = window.__app.store.s; const keep = s.sessions;
+      const at = (iso, sets) => ({ dayId: 'bp-wall', start: iso, sets: Array(sets).fill({}), totalSteps: 4 });
+      const now = new Date('2026-12-30T12:00:00').getTime(); // Wednesday
+      s.sessions = [at('2026-12-27T12:00:00', 4), at('2026-12-28T12:00:00', 4), at('2026-12-30T09:00:00', 3)];
+      const a = m.bpStatus(now); s.sessions = []; const b = m.bpStatus(now); s.sessions = keep;
+      return [a.week, a.restDay, b.week, b.restDay].join();
+    });
+    assert(r === '1,false,0,false', r);
+  });
+  await test('blood pressure: calendar legend and full log', async () => {
+    await tap('.tab[data-to=calendar]');
+    assert(await exists('.legend .k-bp') && await exists('.cal-item.k-bp'), 'not in calendar');
+    await tap('.tab[data-to=home]');
+  });
+  await test('blood pressure: Spanish texts', async () => {
+    const r = await p.evaluate(() => { const a = window.__app; a.ui.dayId = 'bp-wall'; return import('./js/i18n.js').then(i => { i.setLang('es'); a.render(); const x = document.querySelector('.home').textContent; i.setLang('en'); a.render(); return x; }); });
+    assert(r.includes('Presión arterial') && r.includes('esta semana') && r.includes('Sentadilla isométrica') && !r.includes('Before you start'), 'Spanish missing');
+  });
+
   await test('no JavaScript errors during the run', async () => {
     assert(errors.length === 0, errors.join(' | '));
   });

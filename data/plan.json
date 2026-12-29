@@ -3138,5 +3138,72 @@
         ]
       }
     ]
-  }
+  },
+  "bp": [
+    {
+      "id": "bp-wall",
+      "kind": "bp",
+      "name": {
+        "en": "Wall sit for blood pressure",
+        "es": "Pared para la presión"
+      },
+      "intro": {
+        "en": "The most studied option. Only a wall and a chair for the breaks.",
+        "es": "La opción más estudiada. Solo una pared y una silla para las pausas."
+      },
+      "muscleLoad": {},
+      "blocks": [
+        {
+          "id": "holds",
+          "type": "straight_sets",
+          "name": {
+            "en": "Four 2-minute holds",
+            "es": "Cuatro veces 2 minutos"
+          },
+          "rest": 120,
+          "auto": true,
+          "items": [
+            {
+              "exerciseId": "wall_sit_bp",
+              "sets": 4,
+              "durationSec": 120
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bp-grip",
+      "kind": "bp",
+      "name": {
+        "en": "Hand squeeze for blood pressure",
+        "es": "Apretar la mano para la presión"
+      },
+      "intro": {
+        "en": "Sitting down, at your desk or on the couch, with a gripper or a rolled towel. Good for sore legs or the days between wall sits. The studies used a grip meter, so this is an approximation.",
+        "es": "Sentado, en el escritorio o el sillón, con una pinza o una toalla enrollada. Sirve con las piernas doloridas o en los días entre sesiones de pared. Los estudios usaron un medidor de fuerza, así que esto es una aproximación."
+      },
+      "muscleLoad": {},
+      "blocks": [
+        {
+          "id": "holds",
+          "type": "straight_sets",
+          "name": {
+            "en": "Four 2-minute holds",
+            "es": "Cuatro veces 2 minutos"
+          },
+          "rest": 60,
+          "auto": true,
+          "items": [
+            {
+              "exerciseId": "hand_squeeze_bp",
+              "sets": 2,
+              "durationSec": 120,
+              "per": "side"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
