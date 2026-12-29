@@ -60,7 +60,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.route(/youtube\.com\/iframe_api/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_YT }));
   await p.route(/youtube(-nocookie)?\.com\/(?!iframe_api)/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<body style="background:#000"></body>' }));
 
-  const tap = sel => p.tap(sel);
+  // The routine preview sits behind Home: open it first when a test needs something on it.
+  const tap = async sel => {
+    if (/^(\[data-a=(days|start)\]|\.ex-row)/.test(sel) && await p.$('.home')) await p.tap('[data-a=pool][data-v=full]');
+    if (/^\[data-a=(mode|pool)\]/.test(sel) && await p.$('.train')) await p.tap('.back-link');
+    return p.tap(sel);
+  };
   // Save on the summary; a new workout without RPE asks once, then Save again saves.
   const saveSummary = async () => { await tap('.start-bar [data-a=sess-save]'); if (await exists('.rpe-card.ask')) await tap('.start-bar [data-a=sess-save]'); };
   const exists = async sel => !!(await p.$(sel));
@@ -135,15 +140,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(!(await sheetOpen()), 'popup still open');
   });
   await test('details: closing with X does not also tap what is underneath', async () => {
-    const day = await p.textContent('.home h1');
+    const day = await p.textContent('.train h1');
     await openExercise(); await playVideo(); await tap('#sheet .close'); await sleep(400);
     assert(!(await sheetOpen()), 'a popup is open (ghost tap opened something)');
-    assert((await p.textContent('.home h1')) === day, 'day changed');
+    assert((await p.textContent('.train h1')) === day, 'day changed');
   });
   await test('details: open and close 5 different exercises in a row', async () => {
     for (let i = 0; i < 5; i++) { await openExercise(i); await tap('#sheet .close'); await sleep(80); }
     assert(!(await sheetOpen()), 'popup still open');
-    assert(await exists('.home'), 'not on home');
+    assert(await exists('.train'), 'left the routine preview');
   });
   await test('details: notes are saved', async () => {
     await openExercise(3);
@@ -163,7 +168,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(rows.length === 12, 'expected 12 routines, got ' + rows.length);
     await tap('.day-row[data-day=w1-wed]'); await sleep(100);
     assert(!(await sheetOpen()), 'picker still open');
-    assert((await p.textContent('.home h1')).includes('Full body 2'), 'preview not updated');
+    assert((await p.textContent('.train h1')).includes('Full body 2'), 'preview not updated');
     assert((await p.$$('.equip li')).length > 0, 'no equipment');
   });
 
@@ -318,6 +323,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=go][data-to=history]');
     assert((await p.$$('.history .day-row')).length === 2, 'expected 2 workouts');
     await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
+    // Read-only first: Back is the main button, Edit the second. Cancel puts changes back.
+    assert(!(await exists('.summary textarea')) && !(await exists('.summary [data-a=rpe]')) && !(await exists('[data-a=sess-del]')), 'past workout opens editable');
+    assert(await exists('.start-bar .btn.primary[data-a=sess-back]') && await exists('.start-bar .btn.ghost[data-a=sess-edit]'), 'buttons');
+    const snap = () => p.evaluate(() => { const { ui, store } = window.__app; const s = store.s.sessions.find(x => x.id === ui.summaryId); return JSON.stringify([s.rpe ?? null, s.sideFeel ?? null, s.report]); });
+    const before = await snap();
+    await tap('[data-a=sess-edit]'); await tap('.rpe [data-v="9"]'); await p.fill('textarea[data-mynotes]', 'Changed my mind');
+    assert((await snap()) !== before, 'edit did nothing');
+    await tap('[data-a=sess-cancel]'); assert((await snap()) === before && await exists('.review'), 'Cancel kept the changes');
+    await tap('[data-a=sess-back]'); await p.waitForSelector('.history');
+    await tap('.history .day-row >> nth=0'); await tap('[data-a=sess-edit]');
     await saveSummary();
   });
 
@@ -498,7 +513,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await test('sync: an edited report uploads again over the same file', async () => {
     await tap('[data-a=go][data-to=history]'); await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     assert((await p.textContent('.sync-line')).includes('Uploaded to GitHub'), 'no uploaded status');
-    await p.fill('textarea[data-mynotes]', 'Edited later');
+    await tap('[data-a=sess-edit]'); await p.fill('textarea[data-mynotes]', 'Edited later');
     await saveSummary(); await p.waitForSelector('.history');
     await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
     const f = Object.keys(ghFiles).filter(f => f.endsWith('.md') && ghFiles[f].text.includes('Edited later'));
@@ -582,7 +597,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const files = Object.keys(ghFiles).length;
     await tap('[data-a=go][data-to=history]'); await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     const path = await p.evaluate(id => window.__app.store.s.sessions.find(s => s.id === id).syncPath, await p.evaluate(() => window.__app.ui.summaryId));
-    await tap('[data-a=sess-del]'); await p.waitForSelector('.history');
+    await tap('[data-a=sess-edit]'); await tap('[data-a=sess-del]'); await p.waitForSelector('.history');
     await p.waitForFunction(() => window.__app.store.s.sync.deletes.length === 0);
     assert(await p.evaluate(() => window.__app.store.s.sessions.length) === n - 1, 'not deleted');
     assert(Object.keys(ghFiles).length === files - 2 && !ghFiles[path + '.md'] && !ghFiles[path + '.json'], 'GitHub files not deleted');
@@ -840,24 +855,93 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(await doneUntil(() => exists('.summary'), 220), 'never reached summary');
     const r = await p.evaluate(() => { const s = window.__app.store.s.sessions.at(-1); return [s.extras, s.sets.filter(x => x.exId.startsWith('calf_raise')).length, s.report.includes('Calves (left first)'), s.report.includes('Pogo')]; });
     assert(r[0] === true && r[1] === 3 && r[2] && r[3], 'session: ' + r);
-    await saveSummary();
+    await saveSummary(); await tap('[data-a=pool][data-v=full]');
     assert(await exists('.leg-extras .switch:not(.on)'), 'switch did not reset after the workout');
   });
 
   // ---------- runs and swims ----------
   const todayIso = () => p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   const acts = () => p.evaluate(() => window.__app.store.s.activities);
-  await test('runs: with no run in 2 days, Today suggests the run warm-up first, and Not today hides it', async () => {
-    await goHomeDay('w1-mon');
-    assert(await exists('.card.run-nudge'), 'no run warm-up nudge');
-    await tap('.run-nudge [data-a=mode][data-v=run]');
-    assert(await exists('.seg.mode button.on[data-v=run]') && !(await exists('.card.run-nudge')), 'nudge did not open the run warm-up');
-    await tap('.seg.mode [data-v=strength]');
-    await tap('.run-nudge [data-k=runNudgeOff]');
-    assert(!(await exists('.card.run-nudge')), 'Not today did not hide it');
+  // Runs fn with these sessions and activities in place (days ago), then puts the real ones back.
+  const withLog = log => p.evaluate(async log => {
+    const m = await import('./js/plan.js'); const st = window.__app.store; const keep = structuredClone(st.s);
+    const at = d => { const x = new Date(); x.setHours(0, 30, 0, 0); x.setDate(x.getDate() - d); return x; };
+    const iso = d => { const x = at(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    Object.assign(st.s.settings, { goalStrength: log.goalS ?? 4, goalRun: log.goalR ?? 5 });
+    st.s.sessions = (log.s || []).map(([id, d]) => ({ id: id + d, dayId: id, start: at(d).toISOString(), end: new Date(+at(d) + 24e5).toISOString(), totalSteps: 1,
+      sets: m.exerciseIdsOf(m.dayById(id)).map(exId => ({ exId })) })).sort((a, b) => a.start.localeCompare(b.start));
+    st.s.activities = (log.r || []).map(([d, km, leftLeg]) => ({ id: 'a' + d, type: 'run', date: iso(d), km, sec: km * 400, effort: 'easy', leftLeg }));
+    const r = m.recommend(); const calves = m.daysSince(m.muscleLastTrained().calves);
+    st.s.sessions = keep.sessions; st.s.activities = keep.activities; st.s.settings = keep.settings;
+    return { pool: r.run ? 'run' : String(m.poolOf(r.day)), id: r.day.id, why: r.why, legs: m.legShare(r.day), calves };
+  }, log);
+  await test('recommend: strength when rested, a run the day after strength, recovery after training or running', async () => {
+    let r = await withLog({ s: [['w1-mon', 4]], r: [[1, 5]] });
+    assert(r.pool === 'full' && r.why === 'rested', 'rested: ' + JSON.stringify(r));
+    r = await withLog({ s: [['s30-a', 1]], r: [[2, 5]] }); assert(r.pool === 'run', 'day after strength: ' + JSON.stringify(r));
+    r = await withLog({ s: [['s30-a', 0]] }); assert(r.pool === 'recovery' && r.why === 'trained', 'trained today: ' + JSON.stringify(r));
+    r = await withLog({ s: [['w1-mon', 4]], r: [[0, 5]] }); assert(r.pool === 'recovery' && r.why === 'ran', 'ran today: ' + JSON.stringify(r));
+    r = await withLog({ s: [['s30-a', 1]], r: [[1, 5]] }); assert(r.pool === 'recovery' && r.why === 'resting', 'both yesterday: ' + JSON.stringify(r));
+    r = await withLog({ s: [['w1-mon', 8]], r: [[1, 5]] }); assert(r.pool === '15' && r.why === 'back', 'after a week off: ' + JSON.stringify(r));
+    r = await withLog({ s: [['w1-mon', 4]], r: [[3, 5]], goalS: 0, goalR: 0 }); assert(r.pool === 'recovery' && r.why === 'goals', 'goals met: ' + JSON.stringify(r));
+  });
+  await test('recommend: sore legs logged on a run never give leg work', async () => {
+    let r = await withLog({ s: [['w1-mon', 4]], r: [[1, 8, 'sore']] }); assert(r.legs < 0.1 && r.why === 'soreLeg', JSON.stringify(r));
+  });
+  await test('recommend: a long easy run counts as leg work, a short easy one does not', async () => {
+    assert((await withLog({ r: [[1, 10]] })).calves === 1, 'long easy run ignored');
+    assert((await withLog({ r: [[1, 5]] })).calves == null, 'short easy run counted');
+  });
+  await test('recommend: blood pressure holds are never suggested, only opened from their button', async () => {
+    for (const log of [{}, { s: [['s30-a', 0]] }, { s: [['w1-mon', 9]], r: [[1, 10, 'sore']] }, { s: [['s30-a', 1]], r: [[1, 5]] }, { goalS: 0, goalR: 0 }])
+      assert((await withLog(log)).pool !== 'bp', 'suggested a blood pressure session');
+  });
+  await test('week: minutes per day and goals run Monday to Sunday', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js'); const st = window.__app.store, keep = [st.s.sessions, st.s.activities];
+      const S = (dayId, a, b, partial) => ({ dayId, start: a, end: b, sets: [], totalSteps: 1, partial });
+      st.s.sessions = [S('up-a', '2026-12-27T10:00:00', '2026-12-27T11:00:00'), S('s30-a', '2026-12-28T10:00:00', '2026-12-28T10:28:00'), S('up-b', '2026-12-29T10:00:00', '2026-12-29T10:05:00', true)];
+      st.s.activities = [{ type: 'run', date: '2026-12-29', sec: 1800 }, { type: 'run', date: '2026-12-27', sec: 4000 }];
+      const w = m.weekStats(new Date('2026-12-30T12:00:00').getTime()); [st.s.sessions, st.s.activities] = keep; return w;
+    });
+    assert(r.minutes === 63 && r.today === 2 && r.count.strength === 1 && r.count.run === 1 && Math.round(r.days[0].strength) === 28 && Math.round(r.days[1].run) === 30, JSON.stringify(r));
+  });
+  await test('expected time: uses how long you really took', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js'); const st = window.__app.store, keep = st.s.sessions;
+      st.s.sessions = [41, 43, 44].map((min, i) => ({ dayId: 'up-a', start: `2026-12-0${i + 1}T10:00:00`, end: new Date(+new Date(`2026-12-0${i + 1}T10:00:00`) + min * 6e4).toISOString(), sets: [], totalSteps: 1 }));
+      const o = [m.expectedMinutes(m.dayById('up-a')), m.expectedMinutes(m.dayById('up-b')), m.estimateMinutes(m.dayById('up-b'))]; st.s.sessions = keep; return o;
+    });
+    assert(r[0] === 45 && r[1] < r[2], r.join());
+  });
+  await test('home: rings show each day by type, two activities nest, empty days are grey', async () => {
+    const r = await p.evaluate(() => {
+      const { store, ui, render } = window.__app, keep = [store.s.sessions, store.s.activities];
+      const d = new Date(), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      store.s.sessions = [{ id: 'x', dayId: 's30-a', start: d.toISOString(), end: d.toISOString(), sets: [], totalSteps: 1 }];
+      store.s.activities = [{ id: 'y', type: 'swim', date: iso, sec: 600 }];
+      ui.screen = 'home'; render();
+      const out = [[...document.querySelectorAll('.wk-col.today circle')].map(c => c.getAttribute('class') + c.getAttribute('r')).join(), document.querySelectorAll('.rings .k-none').length, document.querySelectorAll('.wk-col').length, document.querySelector('.rings-legend').textContent];
+      store.s.sessions = []; store.s.activities = []; render(); out.push(!!document.querySelector('.rings-legend'));
+      [store.s.sessions, store.s.activities] = keep; render(); return out;
+    });
+    assert(r[0] === 'k-strength19,k-swim12' && r[1] === 6 && r[2] === 7 && r[3] === 'StrengthSwim' && r[4] === false, JSON.stringify(r));
+  });
+  await test('home: greeting, week chart, one recommendation with two buttons, and plain options', async () => {
+    await tap('[data-a=go][data-to=settings]'); await p.fill('[data-name]', 'Javi'); await tap('[data-a=set][data-k=goalRun][data-v="3"]');
+    await tap('[data-a=go][data-to=home]');
+    assert(/^Good \w+, Javi$/.test(await p.textContent('.hello')), await p.textContent('.hello'));
+    assert((await p.$$('.wk-col')).length === 7, 'rings');
+    assert((await p.$$('.best .row button')).length === 2 && await exists('.best .eye-btn[aria-label] .eye') && (await p.$$('.options button')).length === 7, 'buttons');
+    const title = await p.textContent('.best h2');
+    await tap('[data-a=best-see]');
+    assert((await p.textContent('.train h1')) === title && await exists('.train .why'), 'See it opened something else');
+    await tap('.back-link');
+    await tap('[data-a=best-start]'); await p.waitForSelector('.workout');
+    await tap('[data-a=menu]'); await tap('#sheet [data-a=discard-wo]'); await p.waitForSelector('.home');
   });
   await test('runs: log a run with time, distance, pace and details, see it in History', async () => {
-    await goHomeDay('w1-mon');
+    await tap('[data-a=go][data-to=home]');
     await tap('[data-a=log-act]'); await p.waitForSelector('.act-form');
     await p.fill('[data-actmin]', '40'); await p.fill('[data-actkm]', '7.5');
     assert((await p.textContent('[data-pace]')).includes('5:20 /km'), 'live pace: ' + await p.textContent('[data-pace]'));
@@ -904,12 +988,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=act-save]'); await sleep(100);
     const sw = (await acts()).find(a => a.type === 'swim');
     assert(sw && sw.sec === 1800 && sw.km === 1.2 && !sw.shoes, 'swim not saved: ' + JSON.stringify(sw));
-    await tap(`.history [data-a=act-edit][data-id=${sw.id}]`); await p.waitForSelector('.act-form');
+    await tap(`.history [data-a=act-view][data-id=${sw.id}]`);
+    assert(!(await exists('.act-form')) && await exists('#sheet .btn.primary[data-a=close]'), 'swim opens editable');
+    await tap('#sheet [data-a=act-edit]'); await p.waitForSelector('.act-form');
     assert(await p.$eval('[data-actm]', e => e.value) === '1200', 'edit form not prefilled');
     await p.fill('[data-actsec]', '30'); await tap('[data-a=act-save]'); await sleep(100);
     assert((await acts()).find(a => a.id === sw.id).sec === 1830, 'edit not saved');
-    while (await exists('.history [data-a=act-edit]')) {
-      await tap('.history [data-a=act-edit] >> nth=0'); await p.waitForSelector('.act-form'); await tap('[data-a=act-del]'); await sleep(80);
+    while (await exists('.history [data-a=act-view]')) {
+      await tap('.history [data-a=act-view] >> nth=0'); await tap('#sheet [data-a=act-edit]'); await p.waitForSelector('.act-form'); await tap('[data-a=act-del]'); await sleep(80);
     }
     assert((await acts()).length === 0, 'not deleted');
     await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0 && window.__app.store.s.sync.deletes.length === 0);
@@ -928,7 +1014,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=go][data-to=home]');
     await tap('[data-a=mode][data-v=run]');
     assert(await exists('.seg.run-kind button.on[data-v=run-quick]'), 'quick is not the default');
-    const txt = await p.textContent('.home');
+    const txt = await p.textContent('.train');
     for (const w of ['Quick run warm-up', '5 min', 'High-knee march', 'Leg swing', 'Standing glute press', 'Pogo hops']) assert(txt.includes(w), 'missing ' + w);
     assert(!(await exists('.equip li')), 'equipment listed');
     const r = await p.evaluate(async () => { const m = await import('./js/plan.js'); const d = m.dayById('run-quick');
@@ -953,7 +1039,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const fresh = await p.evaluate(async () => { const m = await import('./js/plan.js'); const st = window.__app.store.s.sessions.at(-1).start; return Object.values(m.muscleLastTrained()).some(v => v >= new Date(st).getTime()); });
     assert(!fresh, 'counted as training');
     await saveSummary(); await p.waitForSelector('.home');
-    assert(await exists('.run-pending [data-a=log-run]') && !(await exists('.run-nudge')), 'no reminder to log the run');
+    assert(await exists('.run-pending[data-a=log-run]'), 'no reminder to log the run');
     // Clean up like a real delete, so Load history doesn't bring it back.
     await p.evaluate(async () => { const { store, sync, render } = window.__app; await sync.flush(); const x = store.s.sessions.at(-1); sync.remove(x); store.deleteSession(x.id); await sync.flush(); render(); });
   });
@@ -976,10 +1062,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=go][data-to=home]');
     await tap('[data-a=mode][data-v=run]');
     await tap('[data-a=run-kind][data-v=run]');
-    const txt = await p.textContent('.home');
+    const txt = await p.textContent('.train');
     for (const w of ['Running warm-up', 'Knee hug', 'Hamstring sweep', 'Cossack', 'Joint circles', 'Banded glute bridge', 'Banded monster walk', 'Banded lying hamstring curl'])
       assert(txt.includes(w), 'missing ' + w);
-    assert(!(await exists('.seg.loc')) && !(await exists('.home [data-a=days]')), 'strength-only controls shown');
+    assert(!(await exists('.seg.loc')) && !(await exists('.train [data-a=days]')), 'strength-only controls shown');
   });
   await test('run warm-up: drills run back to back, band set in 2 rounds, ends with Log the run', async () => {
     await tap('[data-a=start]'); await p.waitForSelector('.workout');
@@ -995,10 +1081,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const ml = await p.evaluate(async () => { const m = await import('./js/plan.js'); const s = window.__app.store.s.sessions; return Object.values(m.muscleLastTrained()).some(v => v >= new Date(s[s.length - 1].start).getTime()); });
     assert(!ml, 'warm-up counted as training for muscle freshness');
     await saveSummary(); await p.waitForSelector('.home');
-    assert(await exists('.run-pending [data-a=log-run]'), 'no reminder to log the run on Today');
+    assert(await exists('.run-pending[data-a=log-run]'), 'no reminder to log the run on Today');
   });
   await test('run warm-up: logging the run later links it to the warm-up', async () => {
-    await tap('.run-pending [data-a=log-run]'); await p.waitForSelector('.act-form');
+    await tap('.run-pending[data-a=log-run]'); await p.waitForSelector('.act-form');
     assert(await p.$eval('[data-actdate]', e => e.value) === await todayIso(), 'date not prefilled');
     assert((await p.textContent('.act-form')).includes('Linked to the warm-up'), 'not linked');
     await p.fill('[data-actmin]', '52'); await p.fill('[data-actsec]', '30'); await p.fill('[data-actkm]', '10');
@@ -1011,10 +1097,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const j = JSON.parse(ghFiles[Object.keys(ghFiles).find(f => f.startsWith('activities/') && f.endsWith('.json'))].text);
     assert(j.warmupSessionId === sid, 'warm-up link not in the JSON');
   });
-  await test('calendar: week strip on Today, colour dots, tap a day to see its log', async () => {
+  await test('calendar: week chart on Home, colour dots, tap a day to see its log', async () => {
     const today = await todayIso();
-    assert(await exists(`.wk-strip .wk-day.today[data-d="${today}"] .k-run`), 'no run dot on today in the week strip');
-    await tap(`.wk-strip [data-d="${today}"]`); await p.waitForSelector('.calendar');
+    assert(await exists(`.wk-chart .wk-col.today[data-d="${today}"] .k-run`), 'no run dot on today in the week chart');
+    await tap(`.wk-chart [data-d="${today}"]`); await p.waitForSelector('.calendar');
     const cell = `.cal-cell.on[data-d="${today}"]`;
     assert(await exists(`${cell} .k-run`) && await exists(`${cell} .k-strength`), 'today dots');
     assert(!(await exists(`${cell} .k-drills`)), 'drills dot shown although there was a run');
@@ -1035,6 +1121,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await test('calendar: Full log opens the report and Save returns to the calendar', async () => {
     await tap('.calendar [data-a=open-sess] >> nth=0'); await p.waitForSelector('.summary');
+    await tap('[data-a=sess-back]'); await p.waitForSelector('.calendar');
+    await tap('.calendar [data-a=open-sess] >> nth=0'); await tap('[data-a=sess-edit]');
     await saveSummary(); await p.waitForSelector('.calendar');
   });
   await test('sync: Load history brings in workouts and runs saved from another device, and drops ones deleted there', async () => {
@@ -1066,7 +1154,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(!(await p.evaluate(() => window.__app.store.s.activities.some(a => a.id === 'act1700000000001'))), 'deleted elsewhere but kept');
     await p.evaluate(() => { const s = window.__app.store.s; s.sessions = s.sessions.filter(x => x.id !== 's1700000000000'); window.__app.ui.calMonth = null; window.__app.ui.calDay = null; });
     delete ghFiles['workouts/2026/2026-11-03-180000-w2-wed.json']; delete ghFiles['workouts/2026/2026-11-03-180000-w2-wed.md'];
-    await tap('[data-a=go][data-to=home]'); await tap('[data-a=mode][data-v=strength]');
+    await tap('[data-a=go][data-to=home]'); 
   });
 
   // ---------- alternating sides, multi-position holds ----------
@@ -1141,7 +1229,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const pt = await q.evaluate(() => [document.documentElement.dataset.layout, document.documentElement.dataset.orient, +document.documentElement.style.zoom, document.documentElement.scrollWidth <= innerWidth]);
     assert(pt[0] === 'tablet' && pt[1] === 'portrait' && pt[2] > 1.2 && pt[3], 'portrait: ' + pt.join());
     await q.setViewportSize({ width: 1180, height: 820 }); await sleep(200);
-    await q.tap('[data-a=start]'); await q.waitForSelector('.workout');
+    await q.tap('[data-a=pool][data-v=full]'); await q.tap('[data-a=start]'); await q.waitForSelector('.workout');
     const ls = await q.evaluate(() => {
       const body = document.querySelector('.wo-body').getBoundingClientRect(), ctrl = document.querySelector('.wo-ctrl').getBoundingClientRect(), name = document.querySelector('.wo-name').getBoundingClientRect();
       return [document.documentElement.dataset.orient, ctrl.left > name.right - 5, ctrl.left > body.left + body.width / 3, document.documentElement.scrollWidth <= innerWidth];
@@ -1178,15 +1266,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await test('short: length switch on Today, routine list stays in that length, Full comes back', async () => {
     await p.evaluate(() => { window.__app.ui.dayId = null; window.__app.ui.screen = 'home'; window.__app.render(); });
     await tap('[data-a=pool][data-v="15"]');
-    assert((await p.textContent('.home h1')).startsWith('15 min') && !(await exists('.leg-extras')), 'no 15 min session');
+    assert((await p.textContent('.train h1')).startsWith('15 min') && !(await exists('.leg-extras')), 'no 15 min session');
     await tap('[data-a=days]');
     const ids = await p.$$eval('#sheet .day-row', els => els.map(e => e.dataset.day));
     assert(ids.length === 3 && ids.every(i => i.startsWith('s15-')), 'list ' + ids);
     await tap('#sheet .close'); await sleep(100);
     await tap('[data-a=pool][data-v="30"]');
-    assert((await p.textContent('.home h1')).startsWith('30 min'), 'no 30 min session');
+    assert((await p.textContent('.train h1')).startsWith('30 min'), 'no 30 min session');
     await tap('[data-a=pool][data-v=full]');
-    assert(/Full body|Upper body/.test(await p.textContent('.home h1')), 'Full did not come back');
+    assert(/Full body|Upper body/.test(await p.textContent('.train h1')), 'Full did not come back');
   });
   await test('short: a run yesterday suggests the upper-body version', async () => {
     const r = await p.evaluate(async () => {
@@ -1209,11 +1297,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await test('recovery: three sessions, no strength controls', async () => {
     await tap('[data-a=mode][data-v=recovery]');
-    assert(await exists('.seg.mode .on[data-v=recovery]') && !(await exists('.seg.loc')) && !(await exists('.seg.len')) && !(await exists('.leg-extras')) && !(await exists('.run-nudge')), 'strength controls shown');
+    assert(await exists('.train') && !(await exists('.seg.loc')) && !(await exists('.leg-extras')), 'strength controls shown');
     await tap('[data-a=days]');
     assert((await p.$$('#sheet .day-row')).length === 3, 'not 3 sessions');
     await tap('.day-row[data-day=rec-legs]');
-    const txt = await p.textContent('.home');
+    const txt = await p.textContent('.train');
     assert(txt.includes('Lying figure four') && txt.includes('45 s each side'), 'holds not listed per side');
   });
   await test('recovery: after the first hold, the next ones start by themselves', async () => {
@@ -1236,7 +1324,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('.start-bar [data-a=sess-save]'); await p.waitForSelector('.home');
     const after = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
     assert(before === after, 'stretching counted as training');
-    assert(await exists('.wk-strip .today .k-recovery'), 'no recovery dot');
+    assert(await exists('.wk-chart .today .k-recovery'), 'no recovery dot');
   });
   await test('recovery: a skipped stretch, with both sides, is left out until the end', async () => {
     await tap('[data-a=mode][data-v=recovery]'); await tap('[data-a=days]'); await tap('.day-row[data-day=rec-legs]');
@@ -1269,12 +1357,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await test('blood pressure: two sessions with the studied dose, no strength controls', async () => {
     await p.evaluate(() => { window.__app.ui.dayId = null; window.__app.ui.screen = 'home'; window.__app.render(); });
     await tap('[data-a=mode][data-v=bp]');
-    assert(await exists('.seg.mode .on[data-v=bp]') && await exists('.bp-card') && !(await exists('.seg.loc')) && !(await exists('.seg.len')) && !(await exists('.leg-extras')) && !(await exists('.run-nudge')), 'wrong controls');
+    assert(await exists('.bp-card') && !(await exists('.seg.loc')) && !(await exists('.leg-extras')), 'wrong controls');
     const r = await p.evaluate(async () => { const m = await import('./js/plan.js');
       return m.poolDays('bp').map(d => { const s = m.buildSteps(d); return [d.id, m.estimateMinutes(d), s.map(x => x.durationSec).join(), s.map(x => x.restAfter).join(), s.map(x => x.side || 'b').join()].join(' '); }); });
     assert(r[0] === 'bp-wall 14 120,120,120,120 120,120,120,0 b,b,b,b', r[0]);
     assert(r[1] === 'bp-grip 11 120,120,120,120 60,60,60,0 left,right,left,right', r[1]);
-    const txt = await p.textContent('.home');
+    const txt = await p.textContent('.train');
     assert(txt.includes('0 this week, goal 3') && txt.includes('135/85') && txt.includes('4 × 2 min'), 'card texts');
     await tap('[data-a=days]'); assert((await p.$$('#sheet .day-row')).length === 2, 'not 2 sessions'); await tap('#sheet .close'); await sleep(100);
   });
@@ -1293,14 +1381,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=rpe][data-v="5"]'); await saveSummary(); await p.waitForSelector('.home');
     const after = await p.evaluate(async () => JSON.stringify((await import('./js/plan.js')).muscleLastTrained()));
     assert(before === after, 'holds counted as training');
-    assert(await exists('.wk-strip .today .k-bp'), 'no calendar dot');
+    assert(await exists('.wk-chart .today .heart'), 'no heart on the day');
   });
   await test('blood pressure: week count, rest day and height advice after a session', async () => {
     await tap('[data-a=mode][data-v=bp]');
     const txt = await p.textContent('.bp-card');
     assert(txt.includes('1 this week, goal 3') && txt.includes('You did this one today') && txt.includes('lower on the wall'), txt.slice(0, 200));
     await tap('[data-a=days]'); await tap('.day-row[data-day=bp-grip]');
-    assert(!(await exists('.bp-rest')) && (await p.textContent('.home')).includes('gripper'), 'hand squeeze blocked the day after a wall sit');
+    assert(!(await exists('.bp-rest')) && (await p.textContent('.train h1')).includes('Hand squeeze'), 'hand squeeze blocked the day after a wall sit');
     const k = await p.evaluate(async () => (await import('./js/report.js')).buildJSON(window.__app.store.s.sessions.at(-1)).kind);
     assert(k === 'bp', 'kind ' + k);
   });
@@ -1321,10 +1409,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('.tab[data-to=home]');
   });
   await test('blood pressure: Spanish texts', async () => {
-    const r = await p.evaluate(() => { const a = window.__app; a.ui.dayId = 'bp-wall'; return import('./js/i18n.js').then(i => { i.setLang('es'); a.render(); const x = document.querySelector('.home').textContent; i.setLang('en'); a.render(); return x; }); });
-    assert(r.includes('Presión arterial') && r.includes('esta semana') && r.includes('Sentadilla isométrica') && !r.includes('Before you start'), 'Spanish missing');
+    const r = await p.evaluate(() => { const a = window.__app; a.ui.dayId = 'bp-wall'; a.ui.screen = 'train'; return import('./js/i18n.js').then(i => { i.setLang('es'); a.render(); const x = document.querySelector('.train').textContent; i.setLang('en'); a.render(); return x; }); });
+    assert(r.includes('Pared para la presión') && r.includes('esta semana') && r.includes('Sentadilla isométrica') && !r.includes('Before you start'), 'Spanish missing');
   });
 
+  await test('color: five squares, tapping one recolors the app and it survives a reload', async () => {
+    await p.evaluate(() => import('./js/i18n.js').then(i => { i.setLang('en'); window.__app.ui.screen = 'home'; window.__app.render(); }));
+    const look = () => p.evaluate(() => { const v = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(); return [v('--accent'), v('--accent-text'), getComputedStyle(document.querySelector('.tab:not(.on)')).color]; });
+    await tap('[data-a=go][data-to=settings]');
+    assert((await p.$$('.swatches button')).length === 5 && await exists('.swatches .on[data-v="#B03D00"] svg'), 'rust is not the default');
+    await tap('.swatches [data-v="#007886"]');
+    const a = await look(); assert(a[0] === '#007886' && await exists('.swatches .on[data-v="#007886"]'), a.join());
+    await p.reload(); await p.waitForSelector('.home'); assert((await look()).join() === a.join(), 'lost after reload');
+    await tap('[data-a=go][data-to=settings]'); await tap('.swatches [data-v="#B03D00"]'); await tap('.tab[data-to=home]');
+  });
+  await test('color: icons and button text stay readable, dark backgrounds are almost black with a tint', async () => {
+    const r = await p.evaluate(async () => { const m = await import('./js/theme.js');
+      return m.COLORS.map(([c]) => { const x = m.palette(c); return [c, m.contrast(x.base.accent, x.base['accent-ink']), m.contrast(x.dark['accent-text'], x.dark.card), m.contrast(x.light['accent-text'], '#fafaf7'), m.contrast(x.dark.bg, '#000000'), new Set(x.dark.bg.slice(1).match(/../g)).size]; }); });
+    assert(r.every(x => x[1] >= 4.5 && x[2] >= 4.5 && x[3] >= 4.5 && x[4] < 1.15 && x[5] > 1), JSON.stringify(r));
+  });
   await test('no JavaScript errors during the run', async () => {
     assert(errors.length === 0, errors.join(' | '));
   });
