@@ -325,7 +325,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     // Read-only first: Back is the main button, Edit the second. Cancel puts changes back.
     assert(!(await exists('.summary textarea')) && !(await exists('.summary [data-a=rpe]')) && !(await exists('[data-a=sess-del]')), 'past workout opens editable');
-    assert(await exists('.start-bar .btn.primary[data-a=sess-back]') && await exists('.start-bar .btn.ghost[data-a=sess-edit]'), 'buttons');
+    assert(await exists('.start-bar .btn.primary[data-a=sess-back]:first-child svg') && await exists('.start-bar .btn.ghost[data-a=sess-edit]'), 'buttons');
     const snap = () => p.evaluate(() => { const { ui, store } = window.__app; const s = store.s.sessions.find(x => x.id === ui.summaryId); return JSON.stringify([s.rpe ?? null, s.sideFeel ?? null, s.report]); });
     const before = await snap();
     await tap('[data-a=sess-edit]'); await tap('.rpe [data-v="9"]'); await p.fill('textarea[data-mynotes]', 'Changed my mind');
@@ -906,6 +906,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     assert(r.minutes === 63 && r.today === 2 && r.count.strength === 1 && r.count.run === 1 && Math.round(r.days[0].strength) === 28 && Math.round(r.days[1].run) === 30, JSON.stringify(r));
   });
+  await test('calories: rough, only with a weight in Settings, and the weight is never uploaded', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js'), rep = await import('./js/report.js'); const st = window.__app.store, keep = [st.s.sessions, st.s.activities];
+      const S = (dayId, a, b) => ({ id: 'k' + a, dayId, start: a, end: b, sets: [], totalSteps: 1, skipped: [] });
+      st.s.sessions = [S('up-a', '2026-12-28T10:00:00', '2026-12-28T11:00:00'), S('s30-a', '2026-12-29T10:00:00', '2026-12-29T10:30:00')];
+      st.s.activities = [{ type: 'run', date: '2026-12-29', sec: 3600, km: 8 }, { type: 'run', date: '2026-12-27', sec: 4000, km: 10 }];
+      const at = new Date('2026-12-30T12:00:00').getTime(), none = m.weekStats(at).kcal;
+      st.setSetting('weight', 100); const kcal = m.weekStats(at).kcal; st.setSetting('weight', null);
+      [st.s.sessions, st.s.activities] = keep; return [none, kcal];
+    });
+    assert(r[0] === null && r[1] === 1400, r.join()); // 100 kg x (3.5 + 2.5 + 8)
+    await tap('[data-a=go][data-to=home]'); assert(!(await exists('.week-head small')), 'calories shown without a weight');
+    await tap('[data-a=go][data-to=settings]'); await p.fill('[data-weight]', '5'); assert(await p.evaluate(() => window.__app.store.settings().weight) === null, 'nonsense weight accepted');
+    await p.fill('[data-weight]', '91.7'); assert(await p.evaluate(() => window.__app.store.settings().weight) === 91.7, 'weight not saved');
+    await tap('[data-a=go][data-to=home]');
+  });
   await test('expected time: uses how long you really took', async () => {
     const r = await p.evaluate(async () => {
       const m = await import('./js/plan.js'); const st = window.__app.store, keep = st.s.sessions;
@@ -1100,13 +1116,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await test('calendar: week chart on Home, colour dots, tap a day to see its log', async () => {
     const today = await todayIso();
     assert(await exists(`.wk-chart .wk-col.today[data-d="${today}"] .k-run`), 'no run dot on today in the week chart');
-    await tap(`.wk-chart [data-d="${today}"]`); await p.waitForSelector('.calendar');
+    await tap(`.wk-chart [data-d="${today}"]`); await p.waitForSelector('.history');
     const cell = `.cal-cell.on[data-d="${today}"]`;
     assert(await exists(`${cell} .k-run`) && await exists(`${cell} .k-strength`), 'today dots');
     assert(!(await exists(`${cell} .k-drills`)), 'drills dot shown although there was a run');
-    const det = await p.textContent('.calendar');
-    assert(det.includes('10 km') && det.includes('5:15 /km') && det.includes('Running warm-up') && det.includes('Knee hug'), 'day detail: ' + det.slice(0, 400));
-    for (const w of ['Strength', 'Run', 'Drills only', 'Swim']) assert((await p.textContent('.legend')).includes(w), 'legend ' + w);
+    const det = await p.textContent('.history');
+    assert(det.includes('10 km') && det.includes('5:15 /km') && det.includes('Running warm-up') && !det.includes('Knee hug'), 'day summary: ' + det.slice(0, 400));
+    const legend = await p.textContent('.rings-legend');
+    assert(legend.includes('Strength') && legend.includes('Run') && !legend.includes('Swim'), 'legend: only what happened this month: ' + legend);
+    assert(!(await exists('.list-head')), 'full list shown under a picked day');
+    await tap('[data-a=cal-all]');
+    assert(await exists('.list-head') && await exists('.history .day-row') && !(await exists('.cal-cell.on')), 'All workouts did not go back to the list');
+    assert((await p.$$('.tabs .tab')).length === 3, 'expected 3 tabs');
   });
   await test('calendar: drills without a run show orange, months change, past days can be logged', async () => {
     await p.evaluate(() => { const s = window.__app.store; const d = new Date(Date.now() - 2 * 86400000); s.s.sessions.push({ id: 'sx', dayId: 'run', start: d.toISOString(), end: new Date(d.getTime() + 600000).toISOString(), sets: [], totalSteps: 14, skipped: [] }); window.__app.render(); });
@@ -1115,15 +1136,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     if (!iso.startsWith(m0)) await tap('[data-a=cal-month][data-d="-1"]');
     assert(await exists(`.cal-cell[data-d="${iso}"] .k-drills`), 'no orange dot for drills only');
     await tap(`.cal-cell[data-d="${iso}"]`);
-    assert(await exists('.calendar [data-a=log-run]'), 'no Log the run for drills only');
+    assert(await exists('.history [data-a=log-run]'), 'no Log the run for drills only');
     await tap('[data-a=cal-month][data-d="-1"]'); await tap('[data-a=cal-month][data-d="1"]');
     await p.evaluate(() => { const s = window.__app.store.s; s.sessions = s.sessions.filter(x => x.id !== 'sx'); window.__app.ui.calMonth = null; window.__app.ui.calDay = null; window.__app.render(); });
   });
-  await test('calendar: Full log opens the report and Save returns to the calendar', async () => {
-    await tap('.calendar [data-a=open-sess] >> nth=0'); await p.waitForSelector('.summary');
-    await tap('[data-a=sess-back]'); await p.waitForSelector('.calendar');
-    await tap('.calendar [data-a=open-sess] >> nth=0'); await tap('[data-a=sess-edit]');
-    await saveSummary(); await p.waitForSelector('.calendar');
+  await test('calendar: Full log opens the report, Back and Save return to the same day', async () => {
+    await tap(`.cal-cell[data-d="${await todayIso()}"]`);
+    await tap('.history [data-a=open-sess] >> nth=0'); await p.waitForSelector('.summary');
+    await tap('[data-a=sess-back]'); await p.waitForSelector('.cal-cell.on');
+    await tap('.history [data-a=open-sess] >> nth=0'); await tap('[data-a=sess-edit]');
+    await saveSummary(); await p.waitForSelector('.cal-cell.on');
   });
   await test('sync: Load history brings in workouts and runs saved from another device, and drops ones deleted there', async () => {
     const remoteSess = { schema: 'kanitrain.session/1', id: 's1700000000000', dayId: 'w2-wed', start: '2026-11-03T21:00:00.000Z', end: '2026-11-03T22:00:00.000Z', rpe: 7, notes: 'From the iPad', setsDone: 1, setsPlanned: 2,
@@ -1140,9 +1162,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const s = await p.evaluate(() => window.__app.store.s.sessions.find(x => x.id === 's1700000000000'));
     assert(s && s.sets.length === 1 && s.skipped.length === 1 && s.notes === 'From the iPad' && s.report.includes('From the iPad'), 'session ' + JSON.stringify(s));
     assert(await p.evaluate(() => window.__app.store.s.sessions.length) === n0 + 1, 'duplicates');
-    await p.evaluate(() => { window.__app.ui.calMonth = '2026-11'; window.__app.ui.calDay = '2026-11-04'; });
-    await tap('[data-a=go][data-to=calendar]');
-    assert((await p.textContent('.calendar')).includes('iPad run'), 'imported run not in calendar');
+    await tap('[data-a=go][data-to=history]');
+    await p.evaluate(() => { window.__app.ui.calMonth = '2026-11'; window.__app.render(); });
+    assert(await p.$$eval('.history .day-row', r => r.every(x => /Nov|Oct/.test(x.textContent))), 'list does not start at the browsed month');
+    await tap('.cal-cell[data-d="2026-11-04"]');
+    await tap('.history [data-a=act-view]'); assert((await p.textContent('#sheet')).includes('iPad run'), 'imported run not in calendar'); await tap('#sheet [data-a=close].btn');
     assert(await exists('.cal-cell[data-d="2026-11-03"] .k-strength'), 'imported workout dot');
     // Pulling again adds nothing new and uploads nothing.
     const files = Object.keys(ghFiles).length;
@@ -1404,8 +1428,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(r === '1,false,0,false', r);
   });
   await test('blood pressure: calendar legend and full log', async () => {
-    await tap('.tab[data-to=calendar]');
-    assert(await exists('.legend .k-bp') && await exists('.cal-item.k-bp'), 'not in calendar');
+    await tap('.tab[data-to=history]'); await tap(`.cal-cell[data-d="${await todayIso()}"]`);
+    assert(await exists('.rings-legend .heart') && await exists('.cal-cell.on .heart') && (await p.textContent('.history')).includes('Wall sit'), 'not in calendar');
     await tap('.tab[data-to=home]');
   });
   await test('blood pressure: Spanish texts', async () => {
@@ -1427,6 +1451,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const r = await p.evaluate(async () => { const m = await import('./js/theme.js');
       return m.COLORS.map(([c]) => { const x = m.palette(c); return [c, m.contrast(x.base.accent, x.base['accent-ink']), m.contrast(x.dark['accent-text'], x.dark.card), m.contrast(x.light['accent-text'], '#fafaf7'), m.contrast(x.dark.bg, '#000000'), new Set(x.dark.bg.slice(1).match(/../g)).size]; }); });
     assert(r.every(x => x[1] >= 4.5 && x[2] >= 4.5 && x[3] >= 4.5 && x[4] < 1.15 && x[5] > 1), JSON.stringify(r));
+  });
+  await test('calories: no upload carries the weight', async () => {
+    assert(await p.evaluate(() => window.__app.store.settings().weight) === 91.7, 'weight lost');
+    assert(Object.keys(ghFiles).length > 0 && !Object.values(ghFiles).some(f => f.text.includes('91.7')), 'weight uploaded');
   });
   await test('no JavaScript errors during the run', async () => {
     assert(errors.length === 0, errors.join(' | '));

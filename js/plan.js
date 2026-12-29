@@ -421,24 +421,37 @@ export function suggestedDay(pool = 'full') { return rankedDays(undefined, pool)
 // ---------- This week ----------
 const isStrength = s => !isRunDay(s.dayId) && !isRecovery(s.dayId) && !isBp(s.dayId);
 export const weekTargets = () => ({ strength: store.settings().goalStrength, run: store.settings().goalRun });
-// Monday to Sunday: minutes per day split by kind, and how many sessions of each kind.
+// Rough energy use, as METs (kcal per kg of body weight per hour) from the 2024 Compendium of Physical Activities.
+// Low end on purpose: session time includes the rests.
+const METS = { strength: 3.5, short: 5, recovery: 2.3, bp: 2.8, drills: 3.5, run: 8.5, swim: 5.8, swimHard: 8 };
+// kcal per kg. A run with a distance uses about 1 kcal per kg per km at any normal pace.
+const actEnergy = (a, min) => (a.type === 'run' && +a.km ? +a.km : METS[a.type === 'swim' && a.effort === 'hard' ? 'swimHard' : a.type] * min / 60);
+// Monday to Sunday: minutes per day split by kind, how many sessions of each kind, and rough calories (null without a weight).
 export function weekStats(now = Date.now()) {
   const monday = (new Date(now).getDay() + 6) % 7;
   const days = Array.from({ length: 7 }, () => ({}));
   const count = { strength: 0, run: 0, swim: 0, recovery: 0, bp: 0 };
-  const add = (ts, kind, min, counts = true) => {
+  let energy = 0;
+  const add = (ts, kind, min, counts, perKg) => {
     const ago = daysSince(ts, now), i = monday - ago;
     if (ago < 0 || i < 0) return;
     days[i][kind] = (days[i][kind] || 0) + (min || 0);
     if (counts && kind in count) count[kind]++;
+    energy += perKg || 0;
   };
   for (const s of store.s.sessions) {
     const kind = isRunDay(s.dayId) ? 'drills' : isRecovery(s.dayId) ? 'recovery' : isBp(s.dayId) ? 'bp' : 'strength';
-    add(s.start, kind, s.end ? tookMin(s) : 0, !s.partial);
+    const min = s.end ? tookMin(s) : 0;
+    add(s.start, kind, min, !s.partial, METS[/^s\d/.test(s.dayId) ? 'short' : kind] * min / 60);
   }
-  for (const a of store.s.activities || []) add(actTime(a), a.type, a.sec ? a.sec / 60 : a.min || 0);
+  for (const a of store.s.activities || []) {
+    const min = a.sec ? a.sec / 60 : a.min || 0;
+    add(actTime(a), a.type, min, true, actEnergy(a, min));
+  }
   const minutes = Math.round(days.reduce((t, d) => t + Object.values(d).reduce((x, y) => x + y, 0), 0));
-  return { days, count, minutes, today: monday };
+  // To the nearest 50: anything finer would pretend to know more than it does.
+  const kcal = store.settings().weight ? Math.round(energy * store.settings().weight / 50) * 50 : null;
+  return { days, count, minutes, kcal, today: monday };
 }
 
 // ---------- Best for today ----------

@@ -14,12 +14,12 @@ import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './devi
 import { applyLayout } from './display.js';
 import { COLORS, applyColor } from './theme.js';
 
-export const BUILD = '2026-12-29zd';
+export const BUILD = '2026-12-29zg';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
 const ui = {
-  screen: 'home',       // home | train (routine preview) | workout | summary | calendar | history | settings
+  screen: 'home',       // home | train (routine preview) | workout | summary | history (month and list) | settings
   calMonth: null,       // 'YYYY-MM' shown in the calendar
   calDay: null,         // 'YYYY-MM-DD' selected in the calendar
   dayId: null,          // day shown on home
@@ -84,9 +84,8 @@ function render() {
   else if (s === 'workout') html = renderWorkout();
   else if (s === 'summary') html = renderSummary();
   else if (s === 'history') html = renderHistory();
-  else if (s === 'calendar') html = renderCalendar();
   else if (s === 'settings') html = renderSettings();
-  if (['home', 'train', 'calendar', 'history', 'settings'].includes(s)) {
+  if (['home', 'train', 'history', 'settings'].includes(s)) {
     if (ui.updateReady) html = `<button class="update-bar" data-a="reload">${t('updateReady')}</button>` + html;
     html += renderTabs();
   }
@@ -101,8 +100,7 @@ function renderTabs() {
   const tab = (id, label, icon) => `<button class="tab ${ui.screen === id || (id === 'home' && ui.screen === 'train') ? 'on' : ''}" data-a="go" data-to="${id}">${icon}<span>${label}</span></button>`;
   return `<nav class="tabs">
     ${tab('home', t('home'), ICON.today)}
-    ${tab('calendar', t('calendar'), ICON.calendar)}
-    ${tab('history', t('history'), ICON.history)}
+    ${tab('history', t('history'), ICON.calendar)}
     ${tab('settings', t('settings'), ICON.settings)}
   </nav>`;
 }
@@ -136,30 +134,37 @@ function renderHome() {
   </main>`;
 }
 
-// One ring per day this week, coloured by what you did. A second activity that day goes inside the first.
-// A heart in the middle: blood pressure holds. Grey ring: nothing yet. Tap a day for its log.
-const RINGS = ['strength', 'run', 'swim', 'recovery'];
+// A day as rings, coloured by what you did. A second activity goes inside the first.
+// A heart in the middle: blood pressure holds. Grey ring: nothing yet.
+const RINGS = ['strength', 'run', 'swim', 'recovery', 'drills'];
 const KINDS = [...RINGS, 'bp'];
 const HEART = 'M12 21C5 15.5 2 12.4 2 8.4 2 5.4 4.3 3 7.2 3 9.1 3 10.9 4 12 5.6 13.1 4 14.9 3 16.8 3 19.7 3 22 5.4 22 8.4 22 12.4 19 15.5 12 21z';
+const kindLabel = k => t({ run: 'run', swim: 'swim', recovery: 'modeRecovery', bp: 'modeBp' }[k] || 'kind_' + k);
+const kindNames = kinds => KINDS.filter(k => kinds.includes(k)).map(kindLabel).join(', ') || t('calNothing');
+function dayRings(kinds) {
+  const did = RINGS.filter(k => kinds.includes(k)), heart = kinds.includes('bp');
+  const [gap, width] = did.length > (heart ? 2 : 3) ? [4, 3] : [7, 5]; // thinner rings for a very full day
+  const hole = 19 - Math.max(did.length - 1, 0) * gap - width / 2, size = Math.min(16, hole * 1.3);
+  return `<svg class="rings" viewBox="0 0 44 44" aria-hidden="true">${(did.length ? did : ['none']).map((k, n) => `<circle class="k-${k}" cx="22" cy="22" r="${19 - n * gap}" stroke-width="${width}"/>`).join('')}${
+    heart ? `<path class="heart" d="${HEART}" transform="translate(${22 - size / 2} ${22.4 - size / 2}) scale(${size / 24})"/>` : ''}</svg>`;
+}
+// Only what you did needs explaining.
+function ringsLegend(kinds) {
+  const items = KINDS.filter(k => kinds.includes(k)).map(k => `<span>${k === 'bp' ? `<svg viewBox="0 0 24 24"><path class="heart" d="${HEART}"/></svg>` : `<i class="k-${k}"></i>`}${kindLabel(k)}</span>`).join('');
+  return items ? `<div class="rings-legend">${items}</div>` : '';
+}
+// This week, one day per column. Tap a day for its log.
 function weekChart() {
   const w = weekStats();
-  const label = { strength: t('kind_strength'), run: t('run'), swim: t('swim'), recovery: t('modeRecovery'), bp: t('modeBp') };
+  const kinds = w.days.map(d => Object.keys(d).filter(k => k !== 'drills')); // a warm-up alone is not a session
   const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - w.today);
-  const cols = w.days.map((d, i) => {
+  const cols = kinds.map((_, i) => {
     const date = new Date(mon); date.setDate(mon.getDate() + i);
-    const did = RINGS.filter(k => k in d);
-    const heart = 'bp' in d;
-    const [gap, width] = did.length > (heart ? 2 : 3) ? [4, 3] : [7, 5]; // thinner rings for a very full day
-    const hole = 19 - Math.max(did.length - 1, 0) * gap - width / 2, size = Math.min(16, hole * 1.3);
-    const rings = (did.length ? did : ['none']).map((k, n) => `<circle class="k-${k}" cx="22" cy="22" r="${19 - n * gap}" stroke-width="${width}"/>`).join('')
-      + (heart ? `<path class="heart" d="${HEART}" transform="translate(${22 - size / 2} ${22.4 - size / 2}) scale(${size / 24})"/>` : '');
-    const said = `${date.toLocaleDateString(locale(), { weekday: 'long' })}: ${KINDS.filter(k => k in d).map(k => label[k]).join(', ') || t('calNothing')}`;
-    return `<button class="wk-col${i === w.today ? ' today' : ''}" data-a="cal-day" data-d="${isoOf(date)}" aria-label="${esc(said)}"><svg class="rings" viewBox="0 0 44 44" aria-hidden="true">${rings}</svg><span>${date.toLocaleDateString(locale(), { weekday: 'narrow' })}</span></button>`;
+    const said = `${date.toLocaleDateString(locale(), { weekday: 'long' })}: ${kindNames(kinds[i])}`;
+    return `<button class="wk-col${i === w.today ? ' today' : ''}" data-a="cal-day" data-d="${isoOf(date)}" aria-label="${esc(said)}">${dayRings(kinds[i])}<span>${date.toLocaleDateString(locale(), { weekday: 'narrow' })}</span></button>`;
   }).join('');
-  // Only what you did this week needs explaining.
-  const legend = KINDS.filter(k => w.days.some(d => k in d)).map(k => `<span>${k === 'bp' ? `<svg viewBox="0 0 24 24"><path class="heart" d="${HEART}"/></svg>` : `<i class="k-${k}"></i>`}${label[k]}</span>`).join('');
-  return `<section class="week"><div class="week-head"><h2>${t('thisWeek')}</h2><b>${w.minutes} ${t('min')}</b></div>
-    <div class="wk-chart">${cols}</div>${legend ? `<div class="rings-legend">${legend}</div>` : ''}</section>`;
+  return `<section class="week"><div class="week-head"><h2>${t('thisWeek')}</h2><span>${w.kcal ? `<small>~${w.kcal.toLocaleString(locale())} kcal</small>` : ''}<b>${w.minutes} ${t('min')}</b></span></div>
+    <div class="wk-chart">${cols}</div>${ringsLegend(kinds.flat())}</section>`;
 }
 
 // ---------- routine preview ----------
@@ -838,7 +843,7 @@ function renderSummary() {
 }
 
 // A past workout, read-only. Going back is the main action, editing the second one.
-const PAST = ['history', 'calendar'];
+const PAST = ['history'];
 function renderReview(sess, day, stats) {
   const notes = splitReport(sess.report || '').notes;
   const run = store.activities().find(x => x.sessionId === sess.id);
@@ -850,7 +855,7 @@ function renderReview(sess, day, stats) {
     <ul class="cal-sets">${setsText(sess)}</ul>
     <button class="btn ghost small" data-a="sess-share" data-id="${sess.id}">${t('share')}</button>
     <p class="muted small sync-line">${esc(syncLine(sess))}</p>
-    <div class="start-bar"><button class="btn ghost" data-a="sess-edit" data-id="${sess.id}">${t('edit')}</button><button class="btn primary big" data-a="sess-back">${t('back')}</button></div>
+    <div class="start-bar"><button class="btn primary big" data-a="sess-back">${ICON.left}${t('back')}</button><button class="btn ghost" data-a="sess-edit" data-id="${sess.id}">${t('edit')}</button></div>
   </main>`;
 }
 
@@ -952,7 +957,7 @@ function renderActivityView(sh) {
   return `<p class="eyebrow">${fmtDate(actTime(a))}</p><h2 class="sheet-title">${t(a.type)}</h2>
     <p><b>${esc(actLine(a))}</b></p>${actExtra(a) ? `<p class="muted">${esc(actExtra(a))}</p>` : ''}
     ${a.notes ? `<p class="note-text">${esc(a.notes)}</p>` : ''}
-    <div class="row view-actions"><button class="btn ghost" data-a="act-edit" data-id="${a.id}">${t('edit')}</button><button class="btn primary big" data-a="close">${t('back')}</button></div>`;
+    <div class="row view-actions"><button class="btn primary big" data-a="close">${ICON.left}${t('back')}</button><button class="btn ghost" data-a="act-edit" data-id="${a.id}">${t('edit')}</button></div>`;
 }
 // Read the form into an activity. Returns null when there is nothing to save.
 function readActivityForm(f) {
@@ -995,7 +1000,7 @@ function runLogCard(sess) {
     : `<p class="muted small">${t('logRunLater')}</p><button class="btn primary" data-a="log-run" data-sess="${sess.id}">${t('logRunNow')}</button>`}</section>`;
 }
 
-// ---------- calendar ----------
+// ---------- history: the month on top, below it the picked day or every workout ----------
 // What happened each day: workouts and runs/swims, keyed by local date.
 function dayIndex() {
   const idx = new Map();
@@ -1014,10 +1019,9 @@ function kindsOf(e) {
   if (k.has('run')) k.delete('drills');
   return ['strength', 'recovery', 'bp', 'drills', 'run', 'swim'].filter(x => k.has(x));
 }
-const dots = kinds => `<span class="dots">${kinds.map(k => `<i class="k-${k}"></i>`).join('')}</span>`;
 const locale = () => (getLang() === 'es' ? 'es-UY' : 'en-US');
 
-function renderCalendar() {
+function renderHistory() {
   const idx = dayIndex();
   const today = todayISO();
   const [y, m] = (ui.calMonth || today.slice(0, 7)).split('-').map(Number);
@@ -1026,8 +1030,9 @@ function renderCalendar() {
   const n = new Date(y, m, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
   const heads = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' })).map(x => `<span>${x}</span>`).join('');
-  const sel = ui.calDay && ui.calDay.startsWith(ui.calMonth) ? ui.calDay : (today.startsWith(ui.calMonth) ? today : null);
+  const sel = ui.calDay && ui.calDay.startsWith(ui.calMonth) ? ui.calDay : null;
   let cells = '<span></span>'.repeat(lead);
+  const seen = new Set();
   const tot = { strength: 0, recovery: 0, bp: 0, drills: 0, run: 0, swim: 0, km: 0 };
   for (let d = 1; d <= n; d++) {
     const iso = `${ui.calMonth}-${String(d).padStart(2, '0')}`;
@@ -1036,20 +1041,20 @@ function renderCalendar() {
       for (const s of e.sessions) tot[sessKind(s)]++;
       for (const a of e.acts) { tot[a.type]++; if (a.type === 'run') tot.km += +a.km || 0; }
     }
-    cells += `<button class="cal-cell${iso === sel ? ' on' : ''}${iso === today ? ' today' : ''}${iso > today ? ' future' : ''}" data-a="cal-day" data-d="${iso}">
-      <b>${d}</b>${dots(kindsOf(e))}</button>`;
+    const kinds = kindsOf(e); kinds.forEach(k => seen.add(k));
+    cells += `<button class="cal-cell${iso === sel ? ' on' : ''}${iso === today ? ' today' : ''}${iso > today ? ' future' : ''}" data-a="cal-day" data-d="${iso}" aria-label="${d}: ${esc(kindNames(kinds))}">
+      ${dayRings(kinds)}<b>${d}</b></button>`;
   }
   const sum = [tot.strength && t('calStrength', { n: tot.strength }), tot.recovery && t('calRecovery', { n: tot.recovery }), tot.bp && t('calBp', { n: tot.bp }), tot.run && t(tot.run === 1 ? 'calRuns1' : 'calRuns', { n: tot.run, km: +tot.km.toFixed(1) }),
     tot.swim && t(tot.swim === 1 ? 'calSwims1' : 'calSwims', { n: tot.swim })].filter(Boolean).join(' · ');
-  const legend = ['strength', 'recovery', 'bp', 'run', 'drills', 'swim'].map(k => `<span><i class="k-${k}"></i>${t('kind_' + k)}</span>`).join('');
-  return `<main class="calendar"><header class="top cal-top">
+  return `<main class="history"><header class="top cal-top">
       <button class="icon-btn" data-a="cal-month" data-d="-1" aria-label="${t('prevMonth')}">${ICON.left}</button>
       <h1>${first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</h1>
       <button class="icon-btn" data-a="cal-month" data-d="1" aria-label="${t('nextMonth')}">${ICON.right}</button></header>
     <section class="card cal"><div class="cal-grid heads">${heads}</div><div class="cal-grid">${cells}</div>
-      <div class="legend">${legend}</div></section>
+      ${ringsLegend([...seen])}</section>
     ${sum ? `<p class="muted small center">${sum}</p>` : ''}
-    ${sel ? renderDayDetail(sel, idx.get(sel)) : `<p class="muted center">${t('calPick')}</p>`}
+    ${sel ? `<button class="back-link" data-a="cal-all">${ICON.left}${t('allWorkouts')}</button>${renderDayDetail(sel, idx.get(sel))}` : renderList(`${ui.calMonth}-${String(n).padStart(2, '0')}`)}
   </main>`;
 }
 
@@ -1059,45 +1064,31 @@ function setsText(sess) {
   return [...by].map(([id, sets]) => `<li><span>${esc(L(data.ex[id]?.name) || id)}</span> <span class="muted">${esc(sets.map(x =>
     `${x.side ? (x.side === 'left' ? t('left') : t('right')).charAt(0) + ' ' : ''}${x.weight ? `${+x.weight}×` : ''}${x.reps ?? (x.durationSec ? x.durationSec + ' s' : '')}`).join(', '))}</span></li>`).join('');
 }
+// One short row per workout, run or swim. Tap it for the whole thing.
+function sessRow(s) {
+  const d = dayById(s.dayId);
+  return `<button class="day-row" data-a="open-sess" data-id="${s.id}">
+    <div class="day-head"><b>${esc(d ? dayTitle(d) : s.dayId)}</b><span class="muted">${fmtDate(s.start)}</span></div>
+    <p class="muted small">${fmtDur(new Date(s.end) - new Date(s.start))} · ${s.sets.length}/${s.totalSteps} ${t('setsDone').toLowerCase()}${s.rpe ? ` · ${t('effort')} ${s.rpe}/10` : ''}</p></button>`;
+}
+const actRow = a => `<button class="day-row act-row" data-a="act-view" data-id="${a.id}">
+    <div class="day-head"><b>${t(a.type)}</b><span class="muted">${fmtDate(actTime(a))}</span></div>
+    <p class="muted small">${esc(actLine(a))}</p></button>`;
 function renderDayDetail(iso, e) {
   e = e || { sessions: [], acts: [] };
-  const hm = d => new Date(d).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  const sess = e.sessions.map(s => {
-    const d = dayById(s.dayId); const isRun = isRunDay(s.dayId);
-    const linked = isRun && e.acts.some(a => a.sessionId === s.id || a.type === 'run');
-    return `<section class="card cal-item k-${sessKind(s)}">
-      <div class="day-head"><b>${esc(d ? dayTitle(d) : s.dayId)}</b><span class="muted">${hm(s.start)}</span></div>
-      <p class="muted small">${fmtDur(new Date(s.end) - new Date(s.start))} · ${s.sets.length}/${s.totalSteps} ${t('setsDone').toLowerCase()}${s.rpe ? ` · RPE ${s.rpe}` : ''}</p>
-      <ul class="cal-sets">${setsText(s)}</ul>
-      ${s.notes ? `<p class="note">${esc(s.notes)}</p>` : ''}
-      <div class="row">${isRun && !linked ? `<button class="btn primary small" data-a="log-run" data-sess="${s.id}">${t('logRunNow')}</button>` : ''}
-        <button class="btn ghost small" data-a="open-sess" data-from="calendar" data-id="${s.id}">${t('fullLog')}</button></div></section>`;
-  }).join('');
-  const acts = e.acts.map(a => `<section class="card cal-item k-${a.type}">
-      <div class="day-head"><b>${t(a.type)}</b><span class="muted">${esc(fmtDist(a))}</span></div>
-      <p><b>${esc(actLine(a))}</b></p>${actExtra(a) ? `<p class="muted small">${esc(actExtra(a))}</p>` : ''}
-      ${a.notes ? `<p class="note">${esc(a.notes)}</p>` : ''}
-      <div class="row"><button class="btn ghost small" data-a="act-edit" data-id="${a.id}">${t('edit')}</button></div></section>`).join('');
-  return `<h2 class="cal-day-title">${fmtDate(iso + 'T12:00:00')}</h2>${sess}${acts}
-    ${!sess && !acts ? `<p class="muted">${t('calNothing')}</p>` : ''}
-    ${iso <= todayISO() ? `<button class="btn ghost small" data-a="log-act" data-d="${iso}">+ ${t('logActivity')}</button>` : ''}`;
+  const warm = e.acts.some(a => a.type === 'run') ? null : e.sessions.find(s => isRunDay(s.dayId) && !store.activities().some(a => a.sessionId === s.id));
+  return `${e.sessions.map(sessRow).join('')}${e.acts.map(actRow).join('') || (e.sessions.length ? '' : `<p class="muted">${fmtDate(iso + 'T12:00:00')}: ${t('calNothing').toLowerCase()}</p>`)}
+    ${warm ? `<button class="btn primary small day-log" data-a="log-run" data-sess="${warm.id}">${t('logRunNow')}</button>`
+    : iso <= todayISO() ? `<button class="btn ghost small day-log" data-a="log-act" data-d="${iso}">+ ${t('logActivity')}</button>` : ''}`;
 }
-
-// ---------- history ----------
-function renderHistory() {
+// Everything, newest first. Browsing an earlier month starts the list there.
+function renderList(upTo) {
   const rows = [
-    ...store.s.sessions.map(s => ({ ts: new Date(s.start).getTime(), html: (() => {
-      const d = dayById(s.dayId);
-      return `<button class="day-row" data-a="open-sess" data-id="${s.id}">
-      <div class="day-head"><b>${esc(d ? dayTitle(d) : s.dayId)}</b><span class="muted">${fmtDate(s.start)}</span></div>
-      <p class="muted small">${fmtDur(new Date(s.end) - new Date(s.start))} · ${s.sets.length}/${s.totalSteps} ${t('setsDone').toLowerCase()}</p></button>`;
-    })() })),
-    ...store.activities().map(a => ({ ts: actTime(a), html: `<button class="day-row act-row" data-a="act-view" data-id="${a.id}">
-      <div class="day-head"><b>${t(a.type)}</b><span class="muted">${fmtDate(actTime(a))}</span></div>
-      <p class="muted small">${esc(actLine(a))}</p></button>` })),
+    ...store.s.sessions.filter(s => isoOf(s.start) <= upTo).map(s => ({ ts: new Date(s.start).getTime(), html: sessRow(s) })),
+    ...store.activities().filter(a => a.date <= upTo).map(a => ({ ts: actTime(a), html: actRow(a) })),
   ].sort((a, b) => b.ts - a.ts).map(r => r.html).join('');
-  return `<main class="history"><header class="top"><h1>${t('sessions')}</h1>
-    <button class="btn ghost small" data-a="log-act">+ ${t('logActivityShort')}</button></header>${rows || `<p class="muted">${t('noSessions')}</p>`}</main>`;
+  return `<header class="top list-head"><h2>${t('sessions')}</h2>
+    <button class="btn ghost small" data-a="log-act">+ ${t('logActivityShort')}</button></header>${rows || `<p class="muted">${t('noSessions')}</p>`}`;
 }
 
 // ---------- settings ----------
@@ -1108,6 +1099,7 @@ function renderSettings() {
   return `<main class="settings"><header class="top"><h1>${t('settings')}</h1></header>
     ${isIOS() && !isStandalone() ? `<section class="card hint"><b>${t('installTitle')}</b><p>${t('installBody')}</p></section>` : ''}
     <section class="card"><h2>${t('yourName')}</h2><input class="text-in" data-name type="text" autocomplete="given-name" value="${esc(st.name || '')}" placeholder="${t('yourNamePh')}">
+      <h2>${t('yourWeight')}</h2><input class="text-in" data-weight type="number" inputmode="decimal" min="30" max="250" step="0.1" value="${st.weight || ''}" placeholder="${t('yourWeightPh')}">
       <h2>${t('goalStrength')}</h2>${seg('goalStrength', [1, 2, 3, 4].map(n => [n, n]))}
       <h2>${t('goalRun')}</h2>${seg('goalRun', [0, 1, 2, 3, 4, 5].map(n => [n, n]))}</section>
     <section class="card"><h2>${t('colorTitle')}</h2><div class="swatches">${COLORS.map(([hex, name]) => `<button class="${st.color === hex ? 'on' : ''}" style="--c:${hex}" data-a="set" data-k="color" data-v="${hex}" aria-label="${t('color_' + name)}" aria-pressed="${st.color === hex}">${st.color === hex ? ICON.check : ''}</button>`).join('')}</div></section>
@@ -1167,7 +1159,7 @@ document.addEventListener('click', async e => {
   const a = el.dataset.a;
   const act = store.s.active;
   switch (a) {
-    case 'go': ui.screen = el.dataset.to; ui.why = null; ui.sheet = null; window.scrollTo(0, 0); if (ui.screen === 'calendar') sync.pull(); break;
+    case 'go': ui.screen = el.dataset.to; ui.why = null; ui.sheet = null; window.scrollTo(0, 0); if (ui.screen === 'history') { ui.calDay = ui.calMonth = null; sync.pull(); } break;
     case 'days': ui.sheet = { type: 'days' }; break;
     case 'pickday': ui.dayId = el.dataset.day; ui.why = null; ui.sheet = null; window.scrollTo(0, 0); break;
     case 'ex': ui.sheet = { type: 'ex', exId: el.dataset.ex, blockId: el.dataset.block, itemIdx: +el.dataset.item, dayId: act && ui.screen === 'workout' ? act.dayId : ui.dayId }; break;
@@ -1221,7 +1213,7 @@ document.addEventListener('click', async e => {
     case 'steps': ui.sheet = { type: 'steps' }; break;
     case 'jump': jumpTo(el.dataset.key); return;
     case 'finish': if (confirm(t('finishConfirm'))) { ui.sheet = null; finishWorkout(); } return;
-    case 'open-sess': ui.summaryId = el.dataset.id; ui.summaryFrom = el.dataset.from || 'history'; ui.screen = 'summary'; ui.summaryEdit = null; ui.sheet = null; window.scrollTo(0, 0); break;
+    case 'open-sess': ui.summaryId = el.dataset.id; ui.summaryFrom = 'history'; ui.screen = 'summary'; ui.summaryEdit = null; ui.sheet = null; window.scrollTo(0, 0); break;
     case 'sess-back': ui.screen = ui.summaryFrom; break;
     case 'sess-edit': ui.summaryEdit = structuredClone(store.s.sessions.find(x => x.id === el.dataset.id)); window.scrollTo(0, 0); break;
     case 'sess-cancel': {
@@ -1258,7 +1250,7 @@ document.addEventListener('click', async e => {
     case 'sess-del': {
       const sess = store.s.sessions.find(x => x.id === el.dataset.id);
       if (!confirm(sess && sess.syncedAt ? t('deleteWoConfirmGh') : t('deleteWoConfirm'))) return;
-      deleteSession(el.dataset.id); ui.screen = ui.summaryFrom === 'calendar' ? 'calendar' : 'history'; window.scrollTo(0, 0); render(); showToast(t('deleted')); return;
+      deleteSession(el.dataset.id); ui.screen = 'history'; window.scrollTo(0, 0); render(); showToast(t('deleted')); return;
     }
     case 'discard-wo':
       if (!confirm(t('discardWoConfirm'))) return;
@@ -1346,7 +1338,8 @@ document.addEventListener('click', async e => {
     case 'run-kind': ui.dayId = el.dataset.v; break;
     case 'mode': ui.dayId = el.dataset.v === 'run' ? RUN_QUICK : el.dataset.v === 'recovery' || el.dataset.v === 'bp' ? suggestedDay(el.dataset.v).id : null; ui.why = null; ui.screen = 'train'; break;
     case 'pool': ui.dayId = suggestedDay(el.dataset.v === 'full' ? 'full' : +el.dataset.v).id; ui.extras = false; ui.why = null; ui.screen = 'train'; break;
-    case 'cal-day': ui.calDay = el.dataset.d; ui.calMonth = el.dataset.d.slice(0, 7); ui.screen = 'calendar'; ui.sheet = null; sync.pull(); break;
+    case 'cal-day': ui.calDay = el.dataset.d; ui.calMonth = el.dataset.d.slice(0, 7); ui.screen = 'history'; ui.sheet = null; sync.pull(); break;
+    case 'cal-all': ui.calDay = null; break;
     case 'cal-month': {
       const [y, m] = ui.calMonth.split('-').map(Number); const d = new Date(y, m - 1 + (+el.dataset.d), 1);
       ui.calMonth = isoOf(d).slice(0, 7); ui.calDay = null; break;
@@ -1370,6 +1363,7 @@ function updatePace(f) {
 }
 document.addEventListener('input', e => {
   if (e.target.matches('[data-name]')) { store.setSetting('name', e.target.value.slice(0, 40)); return; }
+  if (e.target.matches('[data-weight]')) { const kg = +e.target.value; store.setSetting('weight', kg >= 30 && kg <= 250 ? kg : null); return; }
   const el = e.target;
   const af = el.closest && el.closest('.act-form'); if (af) updatePace(af);
   const sid = el.dataset && (el.dataset.sessnote || el.dataset.mynotes);
@@ -1468,7 +1462,6 @@ let swReg = null;
 // ---------- icons ----------
 const ICON = {
   today: '<svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
-  history: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>',
   settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   play: '<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -1494,7 +1487,7 @@ const ICON = {
   catch (err) { $app.innerHTML = `<p class="pad">Could not load plan data. ${esc(err.message)}</p>`; return; }
   if (store.s.active && !dayById(store.s.active.dayId)) store.setActive(null);
   render();
-  sync.onChange(() => { if (['home', 'train', 'settings', 'summary', 'history', 'calendar'].includes(ui.screen) && !ui.sheet && !document.activeElement?.matches('textarea, input')) render(); });
+  sync.onChange(() => { if (['home', 'train', 'settings', 'summary', 'history'].includes(ui.screen) && !ui.sheet && !document.activeElement?.matches('textarea, input')) render(); });
   sync.flush().then(() => sync.pull());
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(reg => { swReg = reg; return reg.update(); }).catch(() => {});
