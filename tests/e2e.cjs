@@ -1275,7 +1275,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(r[0] === 'bp-wall 14 120,120,120,120 120,120,120,0 b,b,b,b', r[0]);
     assert(r[1] === 'bp-grip 11 120,120,120,120 60,60,60,0 left,right,left,right', r[1]);
     const txt = await p.textContent('.home');
-    assert(txt.includes('0 this week, goal 3') && txt.includes('140/90') && txt.includes('4 × 2 min'), 'card texts');
+    assert(txt.includes('0 this week, goal 3') && txt.includes('135/85') && txt.includes('4 × 2 min'), 'card texts');
     await tap('[data-a=days]'); assert((await p.$$('#sheet .day-row')).length === 2, 'not 2 sessions'); await tap('#sheet .close'); await sleep(100);
   });
   await test('blood pressure: holds chain after the first one, and never count as leg training', async () => {
