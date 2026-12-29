@@ -25,6 +25,7 @@ const DEFAULTS = {
     weightStep: 1,
     sound: true,
     name: '',           // for the greeting, kept on this device
+    weight: null,       // kg, only for the rough weekly calories, kept on this device
     goalStrength: 2,    // sessions per week
     goalRun: 3,
     color: '#B03D00',   // primary color, one of COLORS in theme.js

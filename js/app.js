@@ -14,7 +14,7 @@ import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './devi
 import { applyLayout } from './display.js';
 import { COLORS, applyColor } from './theme.js';
 
-export const BUILD = '2026-12-29zd';
+export const BUILD = '2026-12-29ze';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -158,7 +158,7 @@ function weekChart() {
   }).join('');
   // Only what you did this week needs explaining.
   const legend = KINDS.filter(k => w.days.some(d => k in d)).map(k => `<span>${k === 'bp' ? `<svg viewBox="0 0 24 24"><path class="heart" d="${HEART}"/></svg>` : `<i class="k-${k}"></i>`}${label[k]}</span>`).join('');
-  return `<section class="week"><div class="week-head"><h2>${t('thisWeek')}</h2><b>${w.minutes} ${t('min')}</b></div>
+  return `<section class="week"><div class="week-head"><h2>${t('thisWeek')}</h2><span>${w.kcal ? `<small>~${w.kcal.toLocaleString(locale())} kcal</small>` : ''}<b>${w.minutes} ${t('min')}</b></span></div>
     <div class="wk-chart">${cols}</div>${legend ? `<div class="rings-legend">${legend}</div>` : ''}</section>`;
 }
 
@@ -1108,6 +1108,7 @@ function renderSettings() {
   return `<main class="settings"><header class="top"><h1>${t('settings')}</h1></header>
     ${isIOS() && !isStandalone() ? `<section class="card hint"><b>${t('installTitle')}</b><p>${t('installBody')}</p></section>` : ''}
     <section class="card"><h2>${t('yourName')}</h2><input class="text-in" data-name type="text" autocomplete="given-name" value="${esc(st.name || '')}" placeholder="${t('yourNamePh')}">
+      <h2>${t('yourWeight')}</h2><input class="text-in" data-weight type="number" inputmode="decimal" min="30" max="250" step="0.1" value="${st.weight || ''}" placeholder="${t('yourWeightPh')}">
       <h2>${t('goalStrength')}</h2>${seg('goalStrength', [1, 2, 3, 4].map(n => [n, n]))}
       <h2>${t('goalRun')}</h2>${seg('goalRun', [0, 1, 2, 3, 4, 5].map(n => [n, n]))}</section>
     <section class="card"><h2>${t('colorTitle')}</h2><div class="swatches">${COLORS.map(([hex, name]) => `<button class="${st.color === hex ? 'on' : ''}" style="--c:${hex}" data-a="set" data-k="color" data-v="${hex}" aria-label="${t('color_' + name)}" aria-pressed="${st.color === hex}">${st.color === hex ? ICON.check : ''}</button>`).join('')}</div></section>
@@ -1370,6 +1371,7 @@ function updatePace(f) {
 }
 document.addEventListener('input', e => {
   if (e.target.matches('[data-name]')) { store.setSetting('name', e.target.value.slice(0, 40)); return; }
+  if (e.target.matches('[data-weight]')) { const kg = +e.target.value; store.setSetting('weight', kg >= 30 && kg <= 250 ? kg : null); return; }
   const el = e.target;
   const af = el.closest && el.closest('.act-form'); if (af) updatePace(af);
   const sid = el.dataset && (el.dataset.sessnote || el.dataset.mynotes);

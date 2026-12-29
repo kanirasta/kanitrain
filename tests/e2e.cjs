@@ -906,6 +906,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     assert(r.minutes === 63 && r.today === 2 && r.count.strength === 1 && r.count.run === 1 && Math.round(r.days[0].strength) === 28 && Math.round(r.days[1].run) === 30, JSON.stringify(r));
   });
+  await test('calories: rough, only with a weight in Settings, and the weight is never uploaded', async () => {
+    const r = await p.evaluate(async () => {
+      const m = await import('./js/plan.js'), rep = await import('./js/report.js'); const st = window.__app.store, keep = [st.s.sessions, st.s.activities];
+      const S = (dayId, a, b) => ({ id: 'k' + a, dayId, start: a, end: b, sets: [], totalSteps: 1, skipped: [] });
+      st.s.sessions = [S('up-a', '2026-12-28T10:00:00', '2026-12-28T11:00:00'), S('s30-a', '2026-12-29T10:00:00', '2026-12-29T10:30:00')];
+      st.s.activities = [{ type: 'run', date: '2026-12-29', sec: 3600, km: 8 }, { type: 'run', date: '2026-12-27', sec: 4000, km: 10 }];
+      const at = new Date('2026-12-30T12:00:00').getTime(), none = m.weekStats(at).kcal;
+      st.setSetting('weight', 100); const kcal = m.weekStats(at).kcal; st.setSetting('weight', null);
+      [st.s.sessions, st.s.activities] = keep; return [none, kcal];
+    });
+    assert(r[0] === null && r[1] === 1400, r.join()); // 100 kg x (3.5 + 2.5 + 8)
+    await tap('[data-a=go][data-to=home]'); assert(!(await exists('.week-head small')), 'calories shown without a weight');
+    await tap('[data-a=go][data-to=settings]'); await p.fill('[data-weight]', '5'); assert(await p.evaluate(() => window.__app.store.settings().weight) === null, 'nonsense weight accepted');
+    await p.fill('[data-weight]', '91.7'); assert(await p.evaluate(() => window.__app.store.settings().weight) === 91.7, 'weight not saved');
+    await tap('[data-a=go][data-to=home]');
+  });
   await test('expected time: uses how long you really took', async () => {
     const r = await p.evaluate(async () => {
       const m = await import('./js/plan.js'); const st = window.__app.store, keep = st.s.sessions;
@@ -1427,6 +1443,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const r = await p.evaluate(async () => { const m = await import('./js/theme.js');
       return m.COLORS.map(([c]) => { const x = m.palette(c); return [c, m.contrast(x.base.accent, x.base['accent-ink']), m.contrast(x.dark['accent-text'], x.dark.card), m.contrast(x.light['accent-text'], '#fafaf7'), m.contrast(x.dark.bg, '#000000'), new Set(x.dark.bg.slice(1).match(/../g)).size]; }); });
     assert(r.every(x => x[1] >= 4.5 && x[2] >= 4.5 && x[3] >= 4.5 && x[4] < 1.15 && x[5] > 1), JSON.stringify(r));
+  });
+  await test('calories: no upload carries the weight', async () => {
+    assert(await p.evaluate(() => window.__app.store.settings().weight) === 91.7, 'weight lost');
+    assert(Object.keys(ghFiles).length > 0 && !Object.values(ghFiles).some(f => f.text.includes('91.7')), 'weight uploaded');
   });
   await test('no JavaScript errors during the run', async () => {
     assert(errors.length === 0, errors.join(' | '));
