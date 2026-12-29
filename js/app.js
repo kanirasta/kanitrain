@@ -12,7 +12,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-29a';
+export const BUILD = '2026-12-29b';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -195,7 +195,7 @@ function bpCard(day) {
   return `<p class="muted small run-intro">${esc(L(day.intro))} ${t('autoIntro')}</p>
     <section class="card bp-card"><h2>${t('bpWeek', { n: b.week, total: b.target })}</h2>
       <div class="bp-dots">${Array.from({ length: b.target }, (_, i) => `<i class="${i < b.week ? 'd' : ''}"></i>`).join('')}</div>
-      ${b.restDay ? `<p class="bp-rest">${t('bpRest', { when: rel(b.last.start).toLowerCase() })}</p>` : ''}
+      ${last && last.sets.length >= last.totalSteps && daysSince(last.start) <= 1 ? `<p class="bp-rest">${t('bpRest', { when: rel(last.start).toLowerCase() })}</p>` : ''}
       ${adj ? `<p class="bp-adj">${t('bpLast', { n: last.rpe })} ${adj}</p>` : ''}
       <p class="muted small">${t('bpDose')}</p>
       <h3>${t('bpSafeTitle')}</h3><ul class="cues">${['bpSafe1', 'bpSafe2', 'bpSafe3'].map(k => `<li>${t(k)}</li>`).join('')}</ul></section>`;

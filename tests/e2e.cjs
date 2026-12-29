@@ -1275,7 +1275,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(r[0] === 'bp-wall 14 120,120,120,120 120,120,120,0 b,b,b,b', r[0]);
     assert(r[1] === 'bp-grip 11 120,120,120,120 60,60,60,0 left,right,left,right', r[1]);
     const txt = await p.textContent('.home');
-    assert(txt.includes('0 of 3 this week') && txt.includes('140/90') && txt.includes('4 × 2 min'), 'card texts');
+    assert(txt.includes('0 this week, goal 3') && txt.includes('140/90') && txt.includes('4 × 2 min'), 'card texts');
     await tap('[data-a=days]'); assert((await p.$$('#sheet .day-row')).length === 2, 'not 2 sessions'); await tap('#sheet .close'); await sleep(100);
   });
   await test('blood pressure: holds chain after the first one, and never count as leg training', async () => {
@@ -1298,7 +1298,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await test('blood pressure: week count, rest day and height advice after a session', async () => {
     await tap('[data-a=mode][data-v=bp]');
     const txt = await p.textContent('.bp-card');
-    assert(txt.includes('1 of 3 this week') && txt.includes('You did one today') && txt.includes('lower on the wall'), txt.slice(0, 200));
+    assert(txt.includes('1 this week, goal 3') && txt.includes('You did this one today') && txt.includes('lower on the wall'), txt.slice(0, 200));
+    await tap('[data-a=days]'); await tap('.day-row[data-day=bp-grip]');
+    assert(!(await exists('.bp-rest')) && (await p.textContent('.home')).includes('gripper'), 'hand squeeze blocked the day after a wall sit');
     const k = await p.evaluate(async () => (await import('./js/report.js')).buildJSON(window.__app.store.s.sessions.at(-1)).kind);
     assert(k === 'bp', 'kind ' + k);
   });
