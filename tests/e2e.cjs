@@ -925,7 +925,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('[data-a=go][data-to=home]');
     assert(/^Good \w+, Javi$/.test(await p.textContent('.hello')), await p.textContent('.hello'));
     assert((await p.$$('.wk-col')).length === 7, 'rings');
-    assert((await p.$$('.best button')).length === 2 && (await p.$$('.options button')).length === 7, 'buttons');
+    assert((await p.$$('.best .row button')).length === 2 && (await p.$$('.best .feel button')).length === 2 && await exists('.best .eye-btn[aria-label] .eye') && (await p.$$('.options button')).length === 7, 'buttons');
     await tap('[data-a=feel][data-v=tired]'); assert(await exists('.feel .on[data-v=tired] svg'), 'not marked with a tick');
     const title = await p.textContent('.best h2');
     await tap('[data-a=best-see]');

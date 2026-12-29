@@ -13,7 +13,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-29z';
+export const BUILD = '2026-12-29za';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -120,8 +120,8 @@ function renderHome() {
       <div class="row"><button class="btn primary big" data-a="resume">${t('resume')}</button><button class="btn ghost" data-a="discard">${t('discard')}</button></div></section>`
     : `<section class="best" aria-label="${t('bestToday')}">
       <h2>${esc(recTitle(rec))}</h2>
-      <div class="row"><button class="btn primary big" data-a="best-start">${t('start')}</button><button class="btn ghost" data-a="best-see">${t('seeIt')}</button></div></section>
-      <div class="feel">${['tired', 'sore'].map(v => `<button class="${feel === v ? 'on' : ''}" aria-pressed="${feel === v}" data-a="feel" data-v="${v}">${feel === v ? ICON.check : ''}${t('feel_' + v)}</button>`).join('')}</div>`;
+      <div class="row"><button class="btn primary big" data-a="best-start">${t('start')}</button><button class="eye-btn" data-a="best-see" aria-label="${t('seeIt')}">${ICON.eye}</button></div>
+      <div class="feel">${['tired', 'sore'].map(v => `<button class="${feel === v ? 'on' : ''}" aria-pressed="${feel === v}" data-a="feel" data-v="${v}">${feel === v ? ICON.check : ''}${t('feel_' + v)}</button>`).join('')}</div></section>`;
   const pend = pendingRun();
   const opt = (attrs, label, cls = '') => `<button class="btn ghost ${cls}" ${attrs}>${label}</button>`;
   return `<main class="home">
@@ -192,7 +192,7 @@ function renderTrain() {
       const sub = r.swap ? `<small class="swap ${r.swap.reason === 'load' ? 'good' : r.swap.fit}">${t('insteadOf', { name: L(data.ex[r.swap.from].name) })}</small>`
         : r.missing.length ? `<small class="swap missing">${t('needs')} ${esc(r.missing.map(g => g.map(equipName).join(orWord)).join(', '))}</small>` : '';
       return `<button class="ex-row" data-a="ex" data-ex="${ex.id}" data-block="${b.id}" data-item="${ii}">
-        <span class="ex-name">${esc(L(ex.name))}${ex.videos.length ? ICON.play : ''}${sub}</span>
+        <span class="ex-name">${esc(L(ex.name))}${ICON.eye}${sub}</span>
         <span class="ex-presc">${esc(presc(item, r.exId))}</span>
       </button>`;
     }).join('');
@@ -660,7 +660,7 @@ function renderWorkout() {
         <div class="row center"><button class="btn ghost" data-a="rest-add" data-d="-15">−15 s</button><button class="btn ghost" data-a="rest-add" data-d="15">+15 s</button></div></div>
         <div class="card next-card" data-a="ex" data-ex="${nex.id}" data-block="${nx.blockId}" data-item="${nx.itemIdx}">
           <p class="eyebrow">${t('nextUp')}</p>
-          <b>${esc(L(nex.name))}</b>
+          <b>${esc(L(nex.name))} ${ICON.eye}</b>
           <p class="muted">${esc(stepLabel(nx))}${nx.side ? ` · ${t(nx.side)}` : ''} · ${esc(targetText(nx))}</p>
         </div>
       </div>
@@ -728,7 +728,7 @@ function renderWorkout() {
     <div class="wo-body">
       <p class="eyebrow">${esc(blockTitle)}${step.round ? ` · ${t('roundOf', { n: step.round, total: step.rounds })}` : ''}${step.swapFrom ? ` · ${t('homeSwap')}` : ''}</p>
       <button class="wo-name" data-a="ex" data-ex="${ex.id}" data-block="${step.blockId}" data-item="${step.itemIdx}">
-        ${esc(L(ex.name))} <span class="info">${ICON.info}</span></button>
+        ${esc(L(ex.name))} ${ICON.eye}</button>
       <div class="set-line">${sideBadge}<span>${t('setOf', { n: step.setNo, total: step.totalSets })}</span><span class="dots">${dots}</span></div>
       ${showLeftFirst ? `<p class="badge-left">${t('leftFirst')}</p>` : ''}
       <div class="wo-ctrl">${center}
@@ -1433,7 +1433,8 @@ const ICON = {
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>',
   list: '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
-  info: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  // The eye always means "opens a preview".
+  eye: '<svg class="i eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   check: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>',
   calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
