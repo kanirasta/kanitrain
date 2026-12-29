@@ -387,9 +387,9 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 .act-delete { display: block; margin: 16px auto 0; }
 
 .dots { display: flex; gap: 3px; justify-content: center; min-height: 9px; }
-.dots i, .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.dots i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 .k-strength { --k: var(--k-strength); } .k-run { --k: var(--k-run); } .k-drills { --k: var(--k-drills); } .k-swim { --k: var(--k-swim); } .k-recovery { --k: var(--k-recovery); } .k-bp { --k: var(--k-bp); }
-.dots i, .legend i { background: var(--k); }
+.dots i { background: var(--k); }
 
 .cal-top { align-items: center; }
 .list-head { align-items: center; margin: 22px 0 0; }
@@ -398,15 +398,13 @@ main { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-t) + 16px) 16p
 .cal-top h1 { flex: 1; text-align: center; font-size: 22px; text-transform: capitalize; margin: 0; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .cal-grid.heads span { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 4px; text-transform: uppercase; }
-.cal-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; min-height: 50px; border-radius: 8px; }
-.cal-cell b { font-size: 17px; font-weight: 600; }
+.cal-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0 4px; min-height: 50px; border-radius: 8px; }
+.cal-cell .rings { max-width: 36px; }
+.cal-cell b { font-size: 14px; font-weight: 600; }
+.day-log { margin-top: 16px; }
 .cal-cell.today b { color: var(--accent-text); }
 .cal-cell.on { background: var(--accent-soft); }
 .cal-cell.future { opacity: .45; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 13px; color: var(--muted); }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.cal-day-title { margin: 18px 0 10px; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
-.cal-item { border-left: 3px solid var(--k); border-top: 0; padding: 2px 0 2px 14px; margin-bottom: 20px; }
 .cal-sets { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; }
 .cal-sets li { padding: 3px 0; border-top: 1px solid var(--line); }
 .cal-sets li:first-child { border-top: 0; }

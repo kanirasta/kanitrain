@@ -325,7 +325,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await tap('.history .day-row >> nth=0'); await p.waitForSelector('.summary');
     // Read-only first: Back is the main button, Edit the second. Cancel puts changes back.
     assert(!(await exists('.summary textarea')) && !(await exists('.summary [data-a=rpe]')) && !(await exists('[data-a=sess-del]')), 'past workout opens editable');
-    assert(await exists('.start-bar .btn.primary[data-a=sess-back]') && await exists('.start-bar .btn.ghost[data-a=sess-edit]'), 'buttons');
+    assert(await exists('.start-bar .btn.primary[data-a=sess-back]:first-child svg') && await exists('.start-bar .btn.ghost[data-a=sess-edit]'), 'buttons');
     const snap = () => p.evaluate(() => { const { ui, store } = window.__app; const s = store.s.sessions.find(x => x.id === ui.summaryId); return JSON.stringify([s.rpe ?? null, s.sideFeel ?? null, s.report]); });
     const before = await snap();
     await tap('[data-a=sess-edit]'); await tap('.rpe [data-v="9"]'); await p.fill('textarea[data-mynotes]', 'Changed my mind');
@@ -1105,12 +1105,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(await exists(`${cell} .k-run`) && await exists(`${cell} .k-strength`), 'today dots');
     assert(!(await exists(`${cell} .k-drills`)), 'drills dot shown although there was a run');
     const det = await p.textContent('.history');
-    assert(det.includes('10 km') && det.includes('5:15 /km') && det.includes('Running warm-up') && det.includes('Knee hug'), 'day detail: ' + det.slice(0, 400));
-    const legend = await p.textContent('.legend');
+    assert(det.includes('10 km') && det.includes('5:15 /km') && det.includes('Running warm-up') && !det.includes('Knee hug'), 'day summary: ' + det.slice(0, 400));
+    const legend = await p.textContent('.rings-legend');
     assert(legend.includes('Strength') && legend.includes('Run') && !legend.includes('Swim'), 'legend: only what happened this month: ' + legend);
-    assert(!(await exists('.history .day-row')), 'list shown under a picked day');
+    const picked = (await p.$$('.history .day-row')).length;
     await tap('[data-a=cal-all]');
-    assert(await exists('.history .day-row') && !(await exists('.cal-cell.on')), 'All workouts did not go back to the list');
+    assert((await p.$$('.history .day-row')).length > picked && !(await exists('.cal-cell.on')), 'All workouts did not go back to the list');
     assert((await p.$$('.tabs .tab')).length === 3, 'expected 3 tabs');
   });
   await test('calendar: drills without a run show orange, months change, past days can be logged', async () => {
@@ -1150,7 +1150,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.evaluate(() => { window.__app.ui.calMonth = '2026-11'; window.__app.render(); });
     assert(await p.$$eval('.history .day-row', r => r.every(x => /Nov|Oct/.test(x.textContent))), 'list does not start at the browsed month');
     await tap('.cal-cell[data-d="2026-11-04"]');
-    assert((await p.textContent('.history')).includes('iPad run'), 'imported run not in calendar');
+    await tap('.history [data-a=act-view]'); assert((await p.textContent('#sheet')).includes('iPad run'), 'imported run not in calendar'); await tap('#sheet [data-a=close].btn');
     assert(await exists('.cal-cell[data-d="2026-11-03"] .k-strength'), 'imported workout dot');
     // Pulling again adds nothing new and uploads nothing.
     const files = Object.keys(ghFiles).length;
@@ -1413,7 +1413,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await test('blood pressure: calendar legend and full log', async () => {
     await tap('.tab[data-to=history]'); await tap(`.cal-cell[data-d="${await todayIso()}"]`);
-    assert(await exists('.legend .k-bp') && await exists('.cal-item.k-bp'), 'not in calendar');
+    assert(await exists('.rings-legend .heart') && await exists('.cal-cell.on .heart') && (await p.textContent('.history')).includes('Wall sit'), 'not in calendar');
     await tap('.tab[data-to=home]');
   });
   await test('blood pressure: Spanish texts', async () => {
