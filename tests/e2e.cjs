@@ -1124,9 +1124,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(det.includes('10 km') && det.includes('5:15 /km') && det.includes('Running warm-up') && !det.includes('Knee hug'), 'day summary: ' + det.slice(0, 400));
     const legend = await p.textContent('.rings-legend');
     assert(legend.includes('Strength') && legend.includes('Run') && !legend.includes('Swim'), 'legend: only what happened this month: ' + legend);
-    const picked = (await p.$$('.history .day-row')).length;
+    assert(!(await exists('.list-head')), 'full list shown under a picked day');
     await tap('[data-a=cal-all]');
-    assert((await p.$$('.history .day-row')).length > picked && !(await exists('.cal-cell.on')), 'All workouts did not go back to the list');
+    assert(await exists('.list-head') && await exists('.history .day-row') && !(await exists('.cal-cell.on')), 'All workouts did not go back to the list');
     assert((await p.$$('.tabs .tab')).length === 3, 'expected 3 tabs');
   });
   await test('calendar: drills without a run show orange, months change, past days can be logged', async () => {
