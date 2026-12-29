@@ -27,6 +27,7 @@ const DEFAULTS = {
     name: '',           // for the greeting, kept on this device
     goalStrength: 2,    // sessions per week
     goalRun: 3,
+    color: '#B03D00',   // primary color, one of COLORS in theme.js
     location: 'home',  // 'home' uses your equipment and swaps exercises; 'gym' runs the plan as written
     display: 'auto',    // auto | phone | tablet
     tv: 'off',          // off | on | auto (on when an iPad is in landscape)

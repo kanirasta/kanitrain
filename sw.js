@@ -1,8 +1,8 @@
 // Offline cache. Bump VERSION when any file changes so phones pick up the update.
-const VERSION = '2026-12-29zc';
+const VERSION = '2026-12-29zd';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/i18n.js', 'js/store.js', 'js/plan.js', 'js/device.js', 'js/video.js', 'js/report.js', 'js/sync.js', 'js/display.js',
+  'js/app.js', 'js/i18n.js', 'js/store.js', 'js/plan.js', 'js/device.js', 'js/video.js', 'js/report.js', 'js/sync.js', 'js/display.js', 'js/theme.js',
   'data/plan.json', 'data/exercises.json', 'data/taxonomy.json',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

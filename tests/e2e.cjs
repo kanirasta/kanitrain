@@ -1413,6 +1413,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(r.includes('Pared para la presión') && r.includes('esta semana') && r.includes('Sentadilla isométrica') && !r.includes('Before you start'), 'Spanish missing');
   });
 
+  await test('color: five squares, tapping one recolors the app and it survives a reload', async () => {
+    await p.evaluate(() => import('./js/i18n.js').then(i => { i.setLang('en'); window.__app.ui.screen = 'home'; window.__app.render(); }));
+    const look = () => p.evaluate(() => { const v = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(); return [v('--accent'), v('--accent-text'), getComputedStyle(document.querySelector('.tab:not(.on)')).color]; });
+    await tap('[data-a=go][data-to=settings]');
+    assert((await p.$$('.swatches button')).length === 5 && await exists('.swatches .on[data-v="#B03D00"] svg'), 'rust is not the default');
+    await tap('.swatches [data-v="#007886"]');
+    const a = await look(); assert(a[0] === '#007886' && await exists('.swatches .on[data-v="#007886"]'), a.join());
+    await p.reload(); await p.waitForSelector('.home'); assert((await look()).join() === a.join(), 'lost after reload');
+    await tap('[data-a=go][data-to=settings]'); await tap('.swatches [data-v="#B03D00"]'); await tap('.tab[data-to=home]');
+  });
+  await test('color: icons and button text stay readable, dark backgrounds are almost black with a tint', async () => {
+    const r = await p.evaluate(async () => { const m = await import('./js/theme.js');
+      return m.COLORS.map(([c]) => { const x = m.palette(c); return [c, m.contrast(x.base.accent, x.base['accent-ink']), m.contrast(x.dark['accent-text'], x.dark.card), m.contrast(x.light['accent-text'], '#fafaf7'), m.contrast(x.dark.bg, '#000000'), new Set(x.dark.bg.slice(1).match(/../g)).size]; }); });
+    assert(r.every(x => x[1] >= 4.5 && x[2] >= 4.5 && x[3] >= 4.5 && x[4] < 1.15 && x[5] > 1), JSON.stringify(r));
+  });
   await test('no JavaScript errors during the run', async () => {
     assert(errors.length === 0, errors.join(' | '));
   });

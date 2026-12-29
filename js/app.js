@@ -12,8 +12,9 @@ import { buildReport, parseReport, setReportRPE, setReportSideFeel, SIDE_FEELS, 
 import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
+import { COLORS, applyColor } from './theme.js';
 
-export const BUILD = '2026-12-29zc';
+export const BUILD = '2026-12-29zd';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -1109,6 +1110,7 @@ function renderSettings() {
     <section class="card"><h2>${t('yourName')}</h2><input class="text-in" data-name type="text" autocomplete="given-name" value="${esc(st.name || '')}" placeholder="${t('yourNamePh')}">
       <h2>${t('goalStrength')}</h2>${seg('goalStrength', [1, 2, 3, 4].map(n => [n, n]))}
       <h2>${t('goalRun')}</h2>${seg('goalRun', [0, 1, 2, 3, 4, 5].map(n => [n, n]))}</section>
+    <section class="card"><h2>${t('colorTitle')}</h2><div class="swatches">${COLORS.map(([hex, name]) => `<button class="${st.color === hex ? 'on' : ''}" style="--c:${hex}" data-a="set" data-k="color" data-v="${hex}" aria-label="${t('color_' + name)}" aria-pressed="${st.color === hex}">${st.color === hex ? ICON.check : ''}</button>`).join('')}</div></section>
     <section class="card"><h2>${t('language')}</h2>${seg('lang', LANGS)}</section>
     <section class="card"><h2>${t('displayTitle')}</h2>${seg('display', [['auto', t('dispAuto')], ['phone', t('dispPhone')], ['tablet', t('dispTablet')]])}
       <h2>${t('tvTitle')}</h2>${seg('tv', [['off', t('off')], ['on', t('on')], ['auto', t('tvAuto')]])}<p class="muted small">${t('tvHint')}</p></section>
@@ -1314,6 +1316,7 @@ document.addEventListener('click', async e => {
       if (k === 'sound') v = v === 'true';
       store.setSetting(k, v);
       if (k === 'lang') setLang(v);
+      if (k === 'color') applyColor(v);
       if (k === 'display' || k === 'tv') applyLayout(store.settings());
       break;
     }
@@ -1381,7 +1384,7 @@ document.addEventListener('change', async e => {
   const sid = el.dataset.sessnote || el.dataset.mynotes;
   if (sid) { const sess = store.s.sessions.find(x => x.id === sid); if (sess) store.updateSession(sid, { report: boxesReport(sess) }); }
   if (el.hasAttribute('data-import') && el.files[0]) {
-    try { store.importJSON(await el.files[0].text()); setLang(store.settings().lang); showToast(t('importOk')); }
+    try { store.importJSON(await el.files[0].text()); setLang(store.settings().lang); applyColor(store.settings().color); showToast(t('importOk')); }
     catch { showToast(t('importBad')); }
   }
 });
@@ -1482,6 +1485,7 @@ const ICON = {
 // ---------- boot ----------
 (async function boot() {
   setLang(store.settings().lang);
+  applyColor(store.settings().color);
   applyLayout(store.settings());
   const relayout = () => { applyLayout(store.settings()); };
   window.addEventListener('resize', relayout);
