@@ -9333,10 +9333,10 @@
   },
   {
    "id": "hand_squeeze_bp",
-   "sourceName": "(blood pressure) Apretar una toalla enrollada",
+   "sourceName": "(blood pressure) Apretar con la mano",
    "name": {
-    "en": "Hand squeeze, rolled towel",
-    "es": "Apretar una toalla enrollada"
+    "en": "Hand squeeze",
+    "es": "Apretar con la mano"
    },
    "category": "isometric",
    "region": "core",
@@ -9358,27 +9358,29 @@
    "laterality": "unilateral",
    "instructions": {
     "en": [
-     "Sit down and rest your forearm on a table or your thigh. Roll a small towel so your fingers almost close around it.",
-     "Squeeze once as hard as you can to know your maximum, then let go.",
-     "Now squeeze at about a third of that and hold for the full 2 minutes.",
+     "Sit down and rest your forearm on a table or your thigh. Use the spring gripper, the finger exerciser or a rolled towel.",
+     "Spring gripper or finger exerciser: press it closed and hold it there for the full 2 minutes. It fits if the first hold feels like 4 out of 10.",
+     "Can't keep it closed for 2 minutes? It is too strong for this: use the lighter tool or the towel.",
+     "Towel: squeeze once as hard as you can, let go, then hold about a third of that.",
      "Change hands during the break."
     ],
     "es": [
-     "Sentado, apoyá el antebrazo en una mesa o en el muslo. Enrollá una toalla chica de modo que los dedos casi se cierren alrededor.",
-     "Apretá una vez lo más fuerte que puedas para conocer tu máximo y soltá.",
-     "Ahora apretá a más o menos un tercio de eso y sostené los 2 minutos.",
+     "Sentado, apoyá el antebrazo en una mesa o en el muslo. Usá la pinza de resorte, el ejercitador de dedos o una toalla enrollada.",
+     "Pinza o ejercitador: cerralo y sostenelo cerrado los 2 minutos. Sirve si la primera vez se siente como 4 de 10.",
+     "¿No podés mantenerlo cerrado 2 minutos? Es muy duro para esto: usá el más liviano o la toalla.",
+     "Toalla: apretá una vez lo más fuerte que puedas, soltá, y después sostené más o menos un tercio de eso.",
      "Cambiá de mano durante la pausa."
     ]
    },
    "cues": {
     "en": [
      "Keep breathing, never hold your breath",
-     "About a third of your maximum",
+     "Moderate effort, not your maximum",
      "Shoulder and jaw relaxed"
     ],
     "es": [
      "Respirá todo el tiempo, nunca aguantes el aire",
-     "Más o menos un tercio de tu máximo",
+     "Esfuerzo moderado, no el máximo",
      "Hombro y mandíbula relajados"
     ]
    },
