@@ -1456,6 +1456,37 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert(await p.evaluate(() => window.__app.store.settings().weight) === 91.7, 'weight lost');
     assert(Object.keys(ghFiles).length > 0 && !Object.values(ghFiles).some(f => f.text.includes('91.7')), 'weight uploaded');
   });
+  await test('demo: made-up weeks on last Sunday, nothing uploads, and the real data comes back untouched', async () => {
+    const REAL = () => p.evaluate(() => localStorage.getItem('trainingApp.v1') + localStorage.getItem('kanitrain.ghToken'));
+    await p.evaluate(() => window.__app.store.setSetting('lang', 'en')); await p.reload(); await p.waitForSelector('.home'); await sleep(300);
+    await p.waitForFunction(() => window.__app.store.s.sync.queue.length === 0);
+    const before = await REAL(), files = JSON.stringify(ghFiles), calls = [];
+    const spy = r => { if (r.url().includes('api.github.com')) calls.push(r.method() + r.url()); };
+    await tap('[data-a=go][data-to=settings]'); await tap('[data-a=demo]');
+    await p.waitForFunction(() => window.__app?.store.s.demoReady); await p.waitForSelector('.home'); p.on('request', spy);
+    const r = await p.evaluate(async () => { const m = await import('./js/plan.js'), w = m.weekStats(); return { day: new Date().getDay(), ahead: new Date() < new Date(performance.timeOrigin), w, n: window.__app.store.s.sessions.length, rec: m.poolOf(m.recommend().day), size: localStorage.getItem('trainingApp.demo').length }; });
+    assert(r.day === 0 && r.ahead && r.w.today === 6 && r.n > 40 && r.w.kcal > 0, JSON.stringify(r));
+    assert(await p.evaluate(() => window.__app.store.settings().weight) === 75, 'real weight shown in the demo');
+    assert(['strength', 'run', 'swim', 'recovery', 'bp'].every(k => r.w.count[k] > 0) && r.rec === 'full' && r.size < 2e6, JSON.stringify(r));
+    // Log a run, change and delete things: all of it stays inside the demo.
+    await tap('[data-a=log-act]'); await p.waitForSelector('.act-form'); await p.fill('[data-actmin]', '30'); await p.fill('[data-actkm]', '5'); await tap('[data-a=act-save]'); await sleep(100);
+    await tap('[data-a=go][data-to=history]'); await tap('.history [data-a=open-sess] >> nth=0'); await tap('[data-a=sess-edit]'); await tap('[data-a=sess-del]'); await p.waitForSelector('.history');
+    await p.evaluate(() => { const { sync, store } = window.__app; sync.enqueue(store.s.sessions[0].id); sync.setToken('other'); return Promise.all([sync.flush(), sync.pull(true)]); });
+    await tap('[data-a=go][data-to=settings]'); assert(!(await exists('.sync-form')) && !(await exists('[data-a=export]')), 'GitHub or backup offered with demo data');
+    assert(calls.length === 0 && JSON.stringify(ghFiles) === files, 'demo reached GitHub: ' + calls.join());
+    assert((await REAL()) === before, 'real data changed during the demo');
+    p.off('request', spy);
+    await tap('[data-a=demo]'); await p.waitForFunction(() => window.__app && !window.__app.store.s.demoReady); await p.waitForSelector('.home');
+    const after = await p.evaluate(() => [Math.abs(Date.now() - performance.timeOrigin) < 6e4, localStorage.getItem('trainingApp.demo'), localStorage.getItem('kanitrain.demo')]);
+    assert(after[0] && after[1] === null && after[2] === null, 'demo left something behind: ' + after.join());
+    const core = s => { const o = JSON.parse(s.slice(0, s.lastIndexOf('}') + 1)); return JSON.stringify([o.sessions, o.activities, o.settings, o.equipment, o.active]); };
+    assert(core(await REAL()) === core(before), 'real data differs after the demo');
+  });
+  await test('demo: switches itself off the next day', async () => {
+    await p.evaluate(() => { localStorage.setItem('kanitrain.demo', 'Mon Jan 01 2024'); localStorage.setItem('trainingApp.demo', '{}'); });
+    await p.reload(); await p.waitForSelector('.home');
+    assert(await p.evaluate(() => !window.__app.store.s.demoReady && localStorage.getItem('kanitrain.demo') === null && localStorage.getItem('trainingApp.demo') === null), 'still on');
+  });
   await test('no JavaScript errors during the run', async () => {
     assert(errors.length === 0, errors.join(' | '));
   });

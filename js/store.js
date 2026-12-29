@@ -1,6 +1,8 @@
 // Local persistence. Everything lives in localStorage on the device.
 // Keys are versioned so a future schema change can migrate cleanly.
-const KEY = 'trainingApp.v1';
+import { DEMO, DEMO_KEY } from './demo.js';
+const REAL_KEY = 'trainingApp.v1';
+const KEY = DEMO ? DEMO_KEY : REAL_KEY;
 
 export const DEFAULT_EQUIPMENT = [
   { id: 'eq1', type: 'dumbbells', note: '2× 3 kg, 2× 5 kg, 2× 10 kg' },
@@ -56,12 +58,18 @@ function migrateEquipment() {
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return structuredClone(DEFAULTS);
+    if (!raw) return DEMO ? demoStart() : structuredClone(DEFAULTS);
     const s = JSON.parse(raw);
     return { ...structuredClone(DEFAULTS), ...s, settings: { ...DEFAULTS.settings, ...(s.settings || {}) } };
   } catch {
     return structuredClone(DEFAULTS);
   }
+}
+
+// The demo starts with your settings and equipment, and no workouts.
+function demoStart() {
+  const real = JSON.parse(localStorage.getItem(REAL_KEY) || '{}');
+  return { ...structuredClone(DEFAULTS), settings: { ...DEFAULTS.settings, ...real.settings }, equipment: real.equipment || null, eqRev: real.eqRev };
 }
 
 export function save() {

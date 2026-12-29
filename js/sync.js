@@ -1,5 +1,6 @@
 // Upload workout reports to a private GitHub repo (Markdown + JSON per workout).
 // The token lives only on this device, outside the main data, so it never ends up in a backup file.
+import { DEMO } from './demo.js';
 import { store, save } from './store.js';
 import { buildJSON, reportPath, buildActivityReport, buildActivityJSON, activityPath, activityFromJSON, sessionFromJSON } from './report.js';
 
@@ -22,6 +23,7 @@ function b64(text) {
 }
 
 async function gh(path, opts = {}, accept = 'application/vnd.github+json') {
+  if (DEMO) throw new Error('demo'); // made-up data never leaves the device
   const res = await fetch(API + path, {
     ...opts,
     headers: { Authorization: `Bearer ${sync.token()}`, Accept: accept, 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
@@ -82,6 +84,7 @@ async function uploadActivity(a) {
 const findItem = id => store.s.sessions.find(x => x.id === id) || (store.s.activities || []).find(x => x.id === id);
 
 async function rawFile(path) {
+  if (DEMO) throw new Error('demo');
   const enc = path.split('/').map(encodeURIComponent).join('/');
   const res = await fetch(`${API}/repos/${st().repo}/contents/${enc}`, {
     headers: { Authorization: `Bearer ${sync.token()}`, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' },
@@ -94,10 +97,10 @@ const PULL_EVERY = 10 * 60 * 1000;
 
 export const sync = {
   token: () => get(TOKEN_KEY),
-  setToken(v) { set(TOKEN_KEY, (v || '').trim()); },
+  setToken(v) { if (!DEMO) set(TOKEN_KEY, (v || '').trim()); },
   repo: () => st().repo,
   setRepo(v) { st().repo = (v || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '') || DEFAULT_REPO; save(); },
-  enabled() { return !!(this.token() && st().repo); },
+  enabled() { return !DEMO && !!(this.token() && st().repo); },
   state: st,
   pending: () => st().queue.length + st().deletes.length,
   onChange(fn) { onChange = fn; },

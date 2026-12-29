@@ -1,3 +1,4 @@
+import { DEMO, setDemo } from './demo.js';
 import { t, L, setLang, getLang, LANGS } from './i18n.js';
 import { store, requestPersistence } from './store.js';
 import {
@@ -10,11 +11,12 @@ import {
 import { mountVideo } from './video.js';
 import { buildReport, parseReport, setReportRPE, setReportSideFeel, SIDE_FEELS, splitReport, joinReport, fmtTime, pace, fmtDist, actSec } from './report.js';
 import { sync } from './sync.js';
+import { fillDemo } from './demo-data.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 import { COLORS, applyColor } from './theme.js';
 
-export const BUILD = '2026-12-29zg';
+export const BUILD = '2026-12-29zh';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -860,6 +862,7 @@ function renderReview(sess, day, stats) {
 }
 
 function syncLine(sess) {
+  if (DEMO) return '';
   if (!sync.enabled()) return t('syncOffLine');
   const st = sync.state();
   if (sess && sess.syncedAt && !st.queue.includes(sess.id)) return t('syncedAt', { when: new Date(sess.syncedAt).toLocaleString(getLang() === 'es' ? 'es-UY' : 'en-US', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) });
@@ -1113,12 +1116,15 @@ function renderSettings() {
     <section class="card"><h2>${t('sound')}</h2>${seg('sound', [[true, t('on')], [false, t('off')]])}
       <button class="btn ghost small" data-a="test-sound">${t('soundTest')}</button></section>
     ${renderEquipmentCard()}
-    ${renderSyncCard()}
+    <section class="card"><div class="switch-row"><span>${t('demoTitle')}</span>
+      <button class="switch ${DEMO ? 'on' : ''}" role="switch" aria-checked="${DEMO}" data-a="demo" aria-label="${t('demoTitle')}"><span></span></button></div>
+      <p class="muted small">${t('demoHint')}</p></section>
+    ${DEMO ? '' : `${renderSyncCard()}
     <section class="card"><h2>${t('data')}</h2>
       <p class="muted small">${store.s.lastBackupAt ? t('lastBackup', { when: rel(store.s.lastBackupAt) }) : t('noBackup')}</p>
       <div class="row"><button class="btn primary" data-a="export">${t('exportData')}</button>
       <label class="btn ghost">${t('importData')}<input type="file" accept="application/json,.json" data-import hidden></label></div>
-      <button class="btn danger small" data-a="reset">${t('reset')}</button></section>
+      <button class="btn danger small" data-a="reset">${t('reset')}</button></section>`}
     <p class="muted tiny center">${t('version')} ${BUILD}</p>
   </main>`;
 }
@@ -1351,6 +1357,7 @@ document.addEventListener('click', async e => {
     }
     case 'test-sound': unlockAudio(); setTimeout(() => sound.end(), 50); return;
     case 'export': await exportData(); break;
+    case 'demo': setDemo(!DEMO); return;
     case 'reset': if (confirm(t('resetConfirm'))) { store.reset(); setLang('en'); ui.dayId = null; } break;
   }
   render();
@@ -1485,6 +1492,7 @@ const ICON = {
   window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
   try { await loadData(); }
   catch (err) { $app.innerHTML = `<p class="pad">Could not load plan data. ${esc(err.message)}</p>`; return; }
+  if (DEMO && !store.s.demoReady) fillDemo();
   if (store.s.active && !dayById(store.s.active.dayId)) store.setActive(null);
   render();
   sync.onChange(() => { if (['home', 'train', 'settings', 'summary', 'history'].includes(ui.screen) && !ui.sheet && !document.activeElement?.matches('textarea, input')) render(); });
