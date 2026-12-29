@@ -46,11 +46,14 @@ export function allDays() { return data.plan.routines; }
 // Shorter strength sessions (length 30 or 15 minutes) and stretching or yoga (kind 'recovery') are pools of their own.
 const shortDays = len => (data.plan.shortRoutines || []).filter(d => d.length === len);
 const recoveryDays = () => data.plan.recovery || [];
+// Isometric holds to lower blood pressure (kind 'bp'): the wall sit first, the hand squeeze as the easy-on-the-legs option.
+const bpDays = () => data.plan.bp || [];
 export const lengthOf = d => (d && d.length) || 'full';
 export const isRecovery = d => !!d && recoveryDays().some(x => x.id === (d.id || d));
-// Pools: 'full', 30, 15 or 'recovery'.
-export function poolDays(pool = 'full') { return pool === 'recovery' ? recoveryDays() : pool === 'full' ? allDays() : shortDays(+pool); }
-export const poolOf = d => (isRecovery(d) ? 'recovery' : lengthOf(d));
+export const isBp = d => !!d && bpDays().some(x => x.id === (d.id || d));
+// Pools: 'full', 30, 15, 'recovery' or 'bp'.
+export function poolDays(pool = 'full') { return pool === 'bp' ? bpDays() : pool === 'recovery' ? recoveryDays() : pool === 'full' ? allDays() : shortDays(+pool); }
+export const poolOf = d => (isRecovery(d) ? 'recovery' : isBp(d) ? 'bp' : lengthOf(d));
 // Running warm-ups live outside the routine pool: the full one (drills + mini-band) and the quick standing one.
 export const RUN_DAY = 'run';
 export const RUN_QUICK = 'run-quick';
@@ -58,7 +61,7 @@ export const isRunDay = d => { const id = d && (d.id || d); return id === RUN_DA
 const runDay = id => { const d = id === RUN_QUICK ? data.plan.runQuick : data.plan.runWarmup; return d ? { ...d } : null; };
 // extras: add the leg-readiness extras (not for the running warm-up).
 export function dayById(id, extras = false) {
-  const d = isRunDay(id) ? runDay(id) : [...allDays(), ...(data.plan.shortRoutines || []), ...recoveryDays()].find(x => x.id === id);
+  const d = isRunDay(id) ? runDay(id) : [...allDays(), ...(data.plan.shortRoutines || []), ...recoveryDays(), ...bpDays()].find(x => x.id === id);
   return d && extras && !isRunDay(id) && poolOf(d) === 'full' ? withExtras(d) : d;
 }
 
@@ -321,7 +324,7 @@ export function muscleLastTrained() {
     for (const m of (ACT_MUSCLES[a.type] || {})[a.effort] || []) if (!last[m] || last[m] < when) last[m] = when;
   }
   for (const sess of store.s.sessions) {
-    if (isRunDay(sess.dayId) || isRecovery(sess.dayId)) continue; // drills before a run and stretching don't count as training
+    if (isRunDay(sess.dayId) || isRecovery(sess.dayId) || isBp(sess.dayId)) continue; // drills before a run, stretching and blood pressure holds don't count as training
     const when = new Date(sess.start).getTime();
     for (const set of sess.sets) {
       const ex = data.ex[set.exId];
@@ -357,6 +360,17 @@ export function topMuscles(day, n = 5) {
   return Object.entries(day.muscleLoad || {}).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
 }
 
+// ---------- Blood pressure ----------
+// Dose from the trials: 3 sessions a week with a day in between. Only sessions with all four holds count.
+export const BP_PER_WEEK = 3;
+export function bpStatus(now = Date.now()) {
+  const done = store.s.sessions.filter(s => isBp(s.dayId) && s.sets.length >= s.totalSteps);
+  const last = done[done.length - 1] || null;
+  const monday = (new Date(now).getDay() + 6) % 7; // days since Monday
+  const week = done.filter(s => { const d = daysSince(s.start, now); return d >= 0 && d <= monday; }).length;
+  return { week, target: BP_PER_WEEK, last, restDay: !!last && daysSince(last.start, now) <= 1 };
+}
+
 // ---------- Today ----------
 // Score for "what to do next": muscles rested, how long since this routine was done,
 // and no leg-heavy routine the day of or after a run.
@@ -368,6 +382,7 @@ export function dayScore(day, lastMap = muscleLastTrained()) {
 }
 export function rankedDays(lastMap = muscleLastTrained(), pool = 'full') {
   if (pool === 'recovery') return rankedRecovery();
+  if (pool === 'bp') return bpDays();
   return poolDays(pool).map((d, i) => [d, dayScore(d, lastMap), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
 }
 // Recovery: the leg stretch first the day of or after a run, otherwise the one you did longest ago.

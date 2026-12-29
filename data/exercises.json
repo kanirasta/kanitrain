@@ -9256,6 +9256,151 @@
     ],
     "authored": "Written by Claude, pending review"
    }
+  },
+  {
+   "id": "wall_sit_bp",
+   "sourceName": "(blood pressure) Sentadilla isométrica en la pared",
+   "name": {
+    "en": "Wall sit",
+    "es": "Sentadilla isométrica en la pared"
+   },
+   "category": "isometric",
+   "region": "lower_quad",
+   "muscles": {
+    "primary": [
+     "quads"
+    ],
+    "secondary": [
+     "glutes"
+    ]
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "bilateral",
+   "instructions": {
+    "en": [
+     "Lean your back on a wall, feet hip-width apart, and slide down. Shins stay vertical.",
+     "Pick a height you can hold for the full 2 minutes. The first hold should feel like 4 out of 10.",
+     "Use the same height for all four holds. It gets harder each time: the last one should feel like 8 out of 10.",
+     "Too hard to finish? Stand a little higher next time. Too easy? Go a little lower.",
+     "Stand up slowly after each hold, then sit down for the break."
+    ],
+    "es": [
+     "Apoyá la espalda en la pared, pies al ancho de la cadera, y bajá deslizándote. Las canillas quedan verticales.",
+     "Elegí una altura que puedas sostener los 2 minutos. La primera vez tiene que sentirse como 4 de 10.",
+     "Usá la misma altura las cuatro veces. Cada una cuesta más: la última tiene que sentirse como 8 de 10.",
+     "¿No llegás al final? La próxima quedate un poco más arriba. ¿Muy fácil? Bajá un poco más.",
+     "Levantate despacio después de cada una y sentate durante la pausa."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Keep breathing, never hold your breath",
+     "Same height for all four holds",
+     "Hands off your thighs"
+    ],
+    "es": [
+     "Respirá todo el tiempo, nunca aguantes el aire",
+     "La misma altura las cuatro veces",
+     "No apoyes las manos en los muslos"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "oakWtFaQOxU",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=oakWtFaQOxU",
+     "title": "How to Do a Wall Sit | Exercise with PartnerMD",
+     "channel": "PartnerMD",
+     "verified": "2026-12-29"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full"
+    ],
+    "authored": "Blood pressure exercise written by Claude, pending review"
+   }
+  },
+  {
+   "id": "hand_squeeze_bp",
+   "sourceName": "(blood pressure) Apretar una toalla enrollada",
+   "name": {
+    "en": "Hand squeeze, rolled towel",
+    "es": "Apretar una toalla enrollada"
+   },
+   "category": "isometric",
+   "region": "core",
+   "muscles": {
+    "primary": [
+     "forearms"
+    ],
+    "secondary": []
+   },
+   "mobilityTargets": [],
+   "equipment": [
+    {
+     "anyOf": [
+      "none"
+     ],
+     "optional": false
+    }
+   ],
+   "laterality": "unilateral",
+   "instructions": {
+    "en": [
+     "Sit down and rest your forearm on a table or your thigh. Roll a small towel so your fingers almost close around it.",
+     "Squeeze once as hard as you can to know your maximum, then let go.",
+     "Now squeeze at about a third of that and hold for the full 2 minutes.",
+     "Change hands during the break."
+    ],
+    "es": [
+     "Sentado, apoyá el antebrazo en una mesa o en el muslo. Enrollá una toalla chica de modo que los dedos casi se cierren alrededor.",
+     "Apretá una vez lo más fuerte que puedas para conocer tu máximo y soltá.",
+     "Ahora apretá a más o menos un tercio de eso y sostené los 2 minutos.",
+     "Cambiá de mano durante la pausa."
+    ]
+   },
+   "cues": {
+    "en": [
+     "Keep breathing, never hold your breath",
+     "About a third of your maximum",
+     "Shoulder and jaw relaxed"
+    ],
+    "es": [
+     "Respirá todo el tiempo, nunca aguantes el aire",
+     "Más o menos un tercio de tu máximo",
+     "Hombro y mandíbula relajados"
+    ]
+   },
+   "videos": [
+    {
+     "youtubeId": "amvYaXrBKE0",
+     "startSec": 0,
+     "source": "found",
+     "url": "https://www.youtube.com/watch?v=amvYaXrBKE0",
+     "title": "Isometric Towel Grip",
+     "channel": "",
+     "verified": "2026-12-29"
+    }
+   ],
+   "review": {
+    "confidence": "high",
+    "flags": [
+     "Video title and still frames checked, not watched in full",
+     "Video channel name not confirmed"
+    ],
+    "authored": "Blood pressure exercise written by Claude, pending review"
+   }
   }
  ]
 }
