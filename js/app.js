@@ -5,7 +5,7 @@ import {
   lastValuesFor, muscleLastTrained, recentRunFor, actTime, daysSince, freshness, topMuscles, rankedDays,
   suggestedDay, isLowerUnilateral, lastSessionFor, resolveItem, homeReport, equipmentNeeded, timerFor, sideMode, canAlternate,
   RUN_DAY, RUN_QUICK, isRunDay, effortBand, isRecovery, isBp, bpStatus, poolOf,
-  recommend, weekStats, weekTargets, expectedMinutes,
+  recommend, weekStats, expectedMinutes,
 } from './plan.js';
 import { mountVideo } from './video.js';
 import { buildReport, parseReport, setReportRPE, setReportSideFeel, SIDE_FEELS, splitReport, joinReport, fmtTime, pace, fmtDist, actSec } from './report.js';
@@ -13,7 +13,7 @@ import { sync } from './sync.js';
 import { unlockAudio, sound, buzz, keepAwake, isStandalone, isIOS } from './device.js';
 import { applyLayout } from './display.js';
 
-export const BUILD = '2026-12-29y';
+export const BUILD = '2026-12-29z';
 const $app = document.getElementById('app');
 const $sheet = document.getElementById('sheet');
 
@@ -121,9 +121,9 @@ function renderHome() {
     : `<section class="best" aria-label="${t('bestToday')}">
       <h2>${esc(recTitle(rec))}</h2>
       <div class="row"><button class="btn primary big" data-a="best-start">${t('start')}</button><button class="btn ghost" data-a="best-see">${t('seeIt')}</button></div></section>
-      <div class="feel">${['tired', 'sore'].map(v => `<button class="${feel === v ? 'on' : ''}" aria-pressed="${feel === v}" data-a="feel" data-v="${v}">${t('feel_' + v)}</button>`).join('')}</div>`;
+      <div class="feel">${['tired', 'sore'].map(v => `<button class="${feel === v ? 'on' : ''}" aria-pressed="${feel === v}" data-a="feel" data-v="${v}">${feel === v ? ICON.check : ''}${t('feel_' + v)}</button>`).join('')}</div>`;
   const pend = pendingRun();
-  const opt = (attrs, label) => `<button ${attrs}>${label}</button>`;
+  const opt = (attrs, label, cls = '') => `<button class="btn ghost ${cls}" ${attrs}>${label}</button>`;
   return `<main class="home">
     <h1 class="hello">${esc(name ? `${hello}, ${name}` : hello)}</h1>
     ${weekChart()}
@@ -132,16 +132,16 @@ function renderHome() {
       ${opt('data-a="pool" data-v="full"', t('optFull'))}${opt('data-a="mode" data-v="recovery"', t('modeRecovery'))}
       ${opt('data-a="pool" data-v="30"', t('optMin', { n: 30 }))}${opt('data-a="mode" data-v="bp"', t('modeBp'))}
       ${opt('data-a="pool" data-v="15"', t('optMin', { n: 15 }))}${opt('data-a="mode" data-v="run"', t('modeRun'))}
-      ${pend ? opt(`class="wide run-pending" data-a="log-run" data-sess="${pend.id}"`, t('howWasRun')) : opt('class="wide" data-a="log-act"', t('logActivity'))}
+      ${pend ? opt(`data-a="log-run" data-sess="${pend.id}"`, t('howWasRun'), 'wide run-pending') : opt('data-a="log-act"', t('logActivity'), 'wide')}
     </nav>
   </main>`;
 }
 
 // One ring per day this week, coloured by what you did. A second activity that day goes inside the first.
-// Grey ring: nothing yet. The legend doubles as progress towards the weekly goals. Tap a day for its log.
+// Grey ring: nothing yet. Tap a day for its log.
 const RINGS = ['strength', 'run', 'swim', 'recovery', 'bp'];
 function weekChart() {
-  const w = weekStats(), goal = weekTargets();
+  const w = weekStats();
   const label = { strength: t('kind_strength'), run: t('run'), swim: t('swim'), recovery: t('modeRecovery'), bp: t('modeBp') };
   const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - w.today);
   const cols = w.days.map((d, i) => {
@@ -152,12 +152,10 @@ function weekChart() {
     const said = `${date.toLocaleDateString(locale(), { weekday: 'long' })}: ${did.map(k => label[k]).join(', ') || t('calNothing')}`;
     return `<button class="wk-col${i === w.today ? ' today' : ''}" data-a="cal-day" data-d="${isoOf(date)}" aria-label="${esc(said)}"><svg class="rings" viewBox="0 0 44 44" aria-hidden="true">${rings}</svg><span>${date.toLocaleDateString(locale(), { weekday: 'narrow' })}</span></button>`;
   }).join('');
-  const item = (k, n, of) => `<span class="${of && n >= of ? 'met' : ''}"><i class="k-${k}"></i>${label[k]}${of || n ? ` <b>${of ? `${n}/${of}` : n}</b>` : ''}</span>`;
-  // Recovery and blood pressure join the legend only in a week that has them.
-  const legend = [item('strength', w.count.strength, goal.strength), item('run', w.count.run, goal.run), item('swim', w.count.swim),
-    ...['recovery', 'bp'].filter(k => w.days.some(d => k in d)).map(k => item(k, w.count[k], k === 'bp' ? bpStatus().target : 0))].join('');
+  // Only what you did this week needs explaining.
+  const legend = RINGS.filter(k => w.days.some(d => k in d)).map(k => `<span><i class="k-${k}"></i>${label[k]}</span>`).join('');
   return `<section class="week"><div class="week-head"><h2>${t('thisWeek')}</h2><b>${w.minutes} ${t('min')}</b></div>
-    <div class="wk-chart">${cols}</div><div class="goals">${legend}</div></section>`;
+    <div class="wk-chart">${cols}</div>${legend ? `<div class="rings-legend">${legend}</div>` : ''}</section>`;
 }
 
 // ---------- routine preview ----------
