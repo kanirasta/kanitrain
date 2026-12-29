@@ -1,4 +1,4 @@
-# Changes from the first log review (2026-12-03), approved by Javier:
+# Routine tuning:
 # 1) Short left-first calf block in every Full body routine (alternating straight / bent knee).
 # 2) Goblet squat default weight 10 kg (suggestedWeightKg).
 # 3) Alternating curls 4 x 12 (was 4 x 8).
@@ -13,7 +13,7 @@ TODAY = '2026-12-03'
 # 4) New exercise
 if 'bent_over_db_row' not in ex:
     new = {
-        "id": "bent_over_db_row", "sourceName": "(log review swap) Remo inclinado con dos mancuernas",
+        "id": "bent_over_db_row", "sourceName": "Remo inclinado con dos mancuernas",
         "name": {"en": "Bent-over dumbbell row (both arms)", "es": "Remo inclinado con dos mancuernas"},
         "category": "strength", "region": "upper_pull",
         "muscles": {"primary": ["lats", "upper_back"], "secondary": ["biceps", "rear_delts", "lower_back"]},
@@ -35,7 +35,7 @@ if 'bent_over_db_row' not in ex:
                     "url": "https://www.youtube.com/watch?v=qBWf3IMnkps", "title": "Bent-Over 2-Arm Dumbbell Row",
                     "channel": "", "verified": TODAY}],
         "review": {"confidence": "high", "flags": [f"{TODAY}: video not visually vetted"],
-                   "authored": "Swap for the under-table row, which Javier could not do (log 2026-12-02). Written by Claude."},
+                   "authored": "Swap for the under-table row. Written by Claude, pending review"},
     }
     i = next(i for i, e in enumerate(EX['exercises']) if e['id'] == 'single_arm_db_row')
     EX['exercises'].insert(i + 1, new)
@@ -56,12 +56,12 @@ for r in P['routines']:
         for it in b['items']:
             if it['exerciseId'] == 'table_inverted_row' and r['id'] == 'up-b':
                 it['exerciseId'] = 'bent_over_db_row'
-                it['note'] = "Replaces the under-table row (log review 2026-12-03)"
+                it['note'] = "Replaces the under-table row"
             # 3) Curls
             if it['exerciseId'] == 'db_curl_alt' and it.get('reps') == 8:
                 it['reps'] = 12
                 if 'sourceText' in it:
-                    it['note'] = "12 reps per arm (log review 2026-12-03; plan says 8)"
+                    it['note'] = "12 reps per arm"
 
 # 1) Calf block in every Full body routine
 full = [r for r in P['routines'] if r.get('focus') == 'full']
@@ -74,8 +74,8 @@ for n, r in enumerate(full):
         "name": {"en": "Calves (left first)", "es": "Pantorrillas (izquierda primero)"},
         "items": [{"exerciseId": exid, "sets": 2, "reps": 12, "per": "leg",
                    "sides": {"left": {"sets": 2, "reps": 12}, "right": {"sets": 1, "reps": 12}},
-                   "note": "Extra set on the weaker left calf"}],
-        "note": "Added after the log review 2026-12-03: left calf work had stopped since the extras switch was off."})
+                   "note": "Extra set on the left calf"}],
+        "note": "Short calf block at the end of the routine."})
     ml = r.setdefault('muscleLoad', {})
     ml['calves'] = round(ml.get('calves', 0) + 2, 1)
 
