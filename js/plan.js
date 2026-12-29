@@ -258,6 +258,22 @@ export function estimateMinutes(day) {
   return Math.round(sec / 60 / 5) * 5 || 5;
 }
 
+// Minutes to show for a routine: how long it really took you (middle of the last 3), or the estimate
+// scaled by how your other full routines compare with theirs.
+const tookMin = s => (new Date(s.end) - new Date(s.start)) / 60000;
+const median = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+export function expectedMinutes(day) {
+  const est = estimateMinutes(day);
+  if (poolOf(day) !== 'full' || isRunDay(day)) return est;
+  const real = store.s.sessions.filter(s => s.end && !s.partial && tookMin(s) >= 15 && tookMin(s) <= 180 && allDays().some(d => d.id === s.dayId));
+  const own = real.filter(s => s.dayId === day.id).slice(-3);
+  const r5 = m => Math.max(5, Math.round(m / 5) * 5);
+  if (own.length) return r5(median(own.map(tookMin)));
+  if (real.length < 3) return est;
+  const ratio = median(real.slice(-9).map(s => tookMin(s) / estimateMinutes(dayById(s.dayId))));
+  return r5(est * Math.min(1.2, Math.max(0.6, ratio)));
+}
+
 export function exerciseIdsOf(day) {
   const ids = [];
   for (const b of day.blocks) for (const i of b.items) { const id = resolveItem(i).exId; if (!ids.includes(id)) ids.push(id); }
@@ -302,6 +318,14 @@ const ACT_MUSCLES = {
 export const actTime = a => new Date(a.date + 'T12:00:00').getTime();
 // Effort 1-10 maps onto the easy / moderate / hard bands used for muscle recency.
 export const effortBand = rpe => (rpe == null ? null : rpe <= 4 ? 'easy' : rpe <= 7 ? 'moderate' : 'hard');
+// A long run tires the legs even when it feels easy, so distance and time can raise the band by one.
+export function loadBand(a) {
+  const min = (a.sec || (a.min || 0) * 60) / 60, km = +a.km || 0, band = a.effort || 'easy';
+  if (a.type !== 'run') return band;
+  if (band === 'easy' && (km >= 8 || min >= 50)) return 'moderate';
+  if (band === 'moderate' && (km >= 15 || min >= 90)) return 'hard';
+  return band;
+}
 const LEGS = ['calves', 'quads', 'hamstrings', 'glutes', 'glute_med', 'adductors'];
 export function legShare(day) {
   const e = Object.entries(day.muscleLoad || {});
@@ -321,7 +345,7 @@ export function muscleLastTrained() {
   const last = {};
   for (const a of store.s.activities || []) {
     const when = actTime(a);
-    for (const m of (ACT_MUSCLES[a.type] || {})[a.effort] || []) if (!last[m] || last[m] < when) last[m] = when;
+    for (const m of (ACT_MUSCLES[a.type] || {})[loadBand(a)] || []) if (!last[m] || last[m] < when) last[m] = when;
   }
   for (const sess of store.s.sessions) {
     if (isRunDay(sess.dayId) || isRecovery(sess.dayId) || isBp(sess.dayId)) continue; // drills before a run, stretching and blood pressure holds don't count as training
@@ -393,3 +417,63 @@ function rankedRecovery() {
   return [...recoveryDays()].sort((a, b) => legs(a) - legs(b) || at(a) - at(b));
 }
 export function suggestedDay(pool = 'full') { return rankedDays(undefined, pool)[0]; }
+
+// ---------- This week ----------
+const isStrength = s => !isRunDay(s.dayId) && !isRecovery(s.dayId) && !isBp(s.dayId);
+export const weekTargets = () => ({ strength: store.settings().goalStrength, run: store.settings().goalRun });
+// Monday to Sunday: minutes per day split by kind, and how many sessions of each kind.
+export function weekStats(now = Date.now()) {
+  const monday = (new Date(now).getDay() + 6) % 7;
+  const days = Array.from({ length: 7 }, () => ({}));
+  const count = { strength: 0, run: 0, swim: 0, recovery: 0, bp: 0 };
+  const add = (ts, kind, min, counts = true) => {
+    const ago = daysSince(ts, now), i = monday - ago;
+    if (ago < 0 || i < 0) return;
+    days[i][kind] = (days[i][kind] || 0) + (min || 0);
+    if (counts && kind in count) count[kind]++;
+  };
+  for (const s of store.s.sessions) {
+    const kind = isRunDay(s.dayId) ? 'drills' : isRecovery(s.dayId) ? 'recovery' : isBp(s.dayId) ? 'bp' : 'strength';
+    add(s.start, kind, s.end ? tookMin(s) : 0, !s.partial);
+  }
+  for (const a of store.s.activities || []) add(actTime(a), a.type, a.sec ? a.sec / 60 : a.min || 0);
+  const minutes = Math.round(days.reduce((t, d) => t + Object.values(d).reduce((x, y) => x + y, 0), 0));
+  return { days, count, minutes, today: monday };
+}
+
+// ---------- Best for today ----------
+// feel: null, 'tired' or 'sore' (your tap for today). Returns the session to do and a short reason key.
+const RESTED = 0.6;      // share of a routine's muscles that must be rested
+const LONG_BREAK = 7;    // days without strength after which a short session is the easier way back
+export function recommend(feel = null, now = Date.now()) {
+  const acts = store.s.activities || [];
+  const ago = ts => daysSince(ts, now);
+  const minAgo = list => { const d = list.map(ago).filter(x => x >= 0); return d.length ? Math.min(...d) : null; };
+  const sinceStrength = minAgo(store.s.sessions.filter(s => isStrength(s) && !s.partial).map(s => s.start));
+  const sinceRun = minAgo(acts.filter(a => a.type === 'run').map(actTime));
+  const soreLeg = acts.some(a => a.type === 'run' && ['sore', 'pain'].includes(a.leftLeg) && ago(actTime(a)) >= 0 && ago(actTime(a)) <= 2);
+  const lastMap = muscleLastTrained();
+  const rested = d => freshness(d, lastMap) >= RESTED;
+  const recovery = why => ({ day: suggestedDay('recovery'), why });
+
+  if (feel === 'tired') return recovery('tired');
+  if (sinceStrength === 0) return recovery('trained');
+  if (feel === 'sore' || soreLeg) {
+    const upper = rankedDays(lastMap).find(d => legShare(d) < 0.1);
+    return upper && rested(upper) ? { day: upper, why: feel === 'sore' ? 'sore' : 'soreLeg' } : recovery(feel === 'sore' ? 'sore' : 'soreLeg');
+  }
+  if (sinceRun === 0) return recovery('ran');
+
+  const goal = weekTargets(), { count } = weekStats(now);
+  const routine = rankedDays(lastMap)[0];
+  const lift = count.strength < goal.strength && rested(routine);
+  const run = count.run < goal.run && sinceRun !== 1;
+  // Both are open: take the one that is further behind its usual spacing. Strength wins a tie.
+  const late = (since, perWeek) => (since == null ? 99 : since) * perWeek / 7;
+  if (lift && (!run || late(sinceStrength, goal.strength) >= late(sinceRun, goal.run))) {
+    if (sinceStrength != null && sinceStrength >= LONG_BREAK) return { day: suggestedDay(15), why: 'back' };
+    return { day: routine, why: 'rested' };
+  }
+  if (run) return { day: dayById(RUN_QUICK), run: true, why: 'run' };
+  return recovery(count.strength >= goal.strength && count.run >= goal.run ? 'goals' : 'resting');
+}

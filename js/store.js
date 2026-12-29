@@ -24,6 +24,9 @@ const DEFAULTS = {
     restSides: 10,
     weightStep: 1,
     sound: true,
+    name: '',           // for the greeting, kept on this device
+    goalStrength: 2,    // sessions per week
+    goalRun: 3,
     location: 'home',  // 'home' uses your equipment and swaps exercises; 'gym' runs the plan as written
     display: 'auto',    // auto | phone | tablet
     tv: 'off',          // off | on | auto (on when an iPad is in landscape)
