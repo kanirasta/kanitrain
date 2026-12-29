@@ -635,7 +635,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "Best-fit choice (Javier was unsure): hip rotation mobility both ways, gentle before a glute-focused Friday. Replaces the earlier bent knee fallout guess."
+     "Best-fit choice: hip rotation mobility both ways, gentle before a glute-focused Friday. Replaces the earlier bent knee fallout guess."
     ],
     "authored": "Names (EN/ES), instructions, cues, muscles, equipment and non-PDF videos written or chosen by Claude"
    }
@@ -1152,7 +1152,7 @@
    "review": {
     "confidence": "high",
     "flags": [
-     "Confirmed by Javier"
+     "Confirmed."
     ],
     "authored": "Names (EN/ES), instructions, cues, muscles, equipment and non-PDF videos written or chosen by Claude"
    }
@@ -2008,7 +2008,7 @@
    "review": {
     "confidence": "high",
     "flags": [
-     "Asymmetric on purpose: Javier confirmed the left leg is weaker (calves, hamstrings, glutes). Extra left sets target the left glute."
+     "Asymmetric on purpose, as the plan asks."
     ],
     "authored": "Names (EN/ES), instructions, cues, muscles, equipment and non-PDF videos written or chosen by Claude"
    }
@@ -2311,7 +2311,7 @@
    "review": {
     "confidence": "high",
     "flags": [
-     "Asymmetric on purpose: left leg is weaker. Javier says quads are almost equal left to right, so the extra left sets here may be worth checking with the coach."
+     "Asymmetric on purpose, as the plan asks."
     ],
     "authored": "Names (EN/ES), instructions, cues, muscles, equipment and non-PDF videos written or chosen by Claude"
    },
@@ -2484,7 +2484,7 @@
   },
   {
    "id": "bent_over_db_row",
-   "sourceName": "(log review swap) Remo inclinado con dos mancuernas",
+   "sourceName": "Remo inclinado con dos mancuernas",
    "name": {
     "en": "Bent-over dumbbell row (both arms)",
     "es": "Remo inclinado con dos mancuernas"
@@ -2552,7 +2552,7 @@
     "flags": [
      "2026-12-03: video not visually vetted"
     ],
-    "authored": "Swap for the under-table row, which Javier could not do (log 2026-12-02). Written by Claude."
+    "authored": "Swap for the under-table row. Written by Claude, pending review"
    }
   },
   {
@@ -3030,7 +3030,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "Best-fit sequence (Javier was unsure): forward lunge with plate press, then lateral lunge with plate press, same leg. Start with the left leg. No single video shows the combo, so two partial demos are linked."
+     "Best-fit sequence: forward lunge with plate press, then lateral lunge with plate press, same leg. Start with the left leg. No single video shows the combo, so two partial demos are linked."
     ],
     "authored": "Names (EN/ES), instructions, cues, muscles, equipment and non-PDF videos written or chosen by Claude"
    }
@@ -3745,7 +3745,7 @@
    "review": {
     "confidence": "high",
     "flags": [
-     "Confirmed by Javier. The band pulls the knee inward and you resist it, which trains the glute medius to keep the knee aligned. Good fit for the weaker left glute."
+     "Confirmed. The band pulls the knee inward and you resist it, which trains the glute medius to keep the knee aligned."
     ],
     "authored": "Names (EN/ES), instructions, cues, muscles, equipment and non-PDF videos written or chosen by Claude"
    },
@@ -3996,7 +3996,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "Javier described it as a rebounding squat with weight. Videos show the plate goblet squat and a bottom pulse; do it with a quick bounce out of the bottom."
+     "Described as a rebounding squat with weight. Videos show the plate goblet squat and a bottom pulse; do it with a quick bounce out of the bottom."
     ],
     "authored": "Names (EN/ES), instructions, cues, muscles, equipment and non-PDF videos written or chosen by Claude"
    }
@@ -6754,7 +6754,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -6815,7 +6815,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -6876,7 +6876,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -6947,7 +6947,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -7020,7 +7020,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -7092,7 +7092,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -7168,7 +7168,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -7232,7 +7232,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "From Javier's handwritten warm-up sheet; wording is Claude's best reading"
+     "From a warm-up sheet; wording is a best reading"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -7303,7 +7303,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "Generic mini-band activation chosen by Claude (Javier asked for short glute and hamstring work)"
+     "Generic mini-band activation chosen by Claude"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
@@ -7373,7 +7373,7 @@
    "review": {
     "confidence": "medium",
     "flags": [
-     "Generic mini-band activation chosen by Claude (Javier asked for short glute and hamstring work)"
+     "Generic mini-band activation chosen by Claude"
     ],
     "authored": "Names (EN/ES), instructions, cues and muscles written by Claude"
    }
